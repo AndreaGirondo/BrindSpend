@@ -1,0 +1,112 @@
+# BlindSpend — guide for Claude Code
+
+## Règles du développeur (à respecter en priorité)
+
+Règles ajoutées au fur et à mesure. Elles priment sur tout le reste de ce fichier.
+
+- **Commits : aucune mention de Claude.** Jamais de ligne `Co-Authored-By: Claude ...` ni de « Generated with Claude Code » dans les messages de commit ou les descriptions de PR. Le seul auteur visible est le développeur.
+- **Pas de vibe coding.** Le développeur écrit le projet lui-même ; Claude guide. À chaque étape : expliquer ce qu'on va faire et pourquoi, puis attendre son accord. Ne jamais enchaîner plusieurs actions (code, commit, push, refacto) de sa propre initiative. Écrire du code seulement quand il le demande explicitement.
+
+## What this project is
+
+BlindSpend is a privacy-first AI budgeting app. Users ask questions about their spending in natural language ("How much did I spend on restaurants this month?", "Can I afford a weekend in Prague?") and get answers based on their real data, **without the AI ever seeing that data**.
+
+It is a public portfolio project: the goal is clean, well-tested, idiomatic C# / .NET that a recruiter (banking / enterprise .NET) can read. Prefer clarity and good practice over cleverness.
+
+## Stack
+
+- **Back end:** C# / ASP.NET Core Web API (.NET 10, SDK pinned in `global.json`), controllers (not minimal APIs), Entity Framework Core, PostgreSQL
+- **AI:** Microsoft.Extensions.AI (`IChatClient`) with a local model via Ollama; ML.NET for local classification
+- **Bank data:** Tink sandbox in V1, behind `IBankDataProvider` (plus a `FakeDataProvider` for demos)
+- **Front end:** React + TypeScript (types generated from the API's OpenAPI document) — not started yet
+- **Tests:** xUnit + Moq, aiming for high coverage
+- **CI/CD:** GitHub Actions (build, test) — not started yet
+- **Planned:** Aspire to orchestrate API + PostgreSQL + Ollama + React
+
+Dev environment: Windows 11, PowerShell, Visual Studio 2026. Repo at `C:\dev\BlindSpend`.
+
+## Solution structure (Clean Architecture)
+
+```
+src/BlindSpend.Domain          entities, enums, value objects — depends on nothing
+src/BlindSpend.Application     use cases, services, interfaces (IBankDataProvider, ...) — depends on Domain
+src/BlindSpend.Infrastructure  EF Core, Tink, Ollama, ML.NET implementations — depends on Application
+src/BlindSpend.Api             controllers, DI composition, configuration — depends on Infrastructure
+tests/BlindSpend.UnitTests     xUnit tests — references Application
+docs/architecture/             Mermaid diagrams (C4 L1-L3, sequence, data model, lifecycle) + README
+```
+
+Never add a reference that points inward-to-outward (e.g. Domain → anything, Application → Infrastructure).
+
+## Privacy rules — non-negotiable
+
+| Level | What the AI may receive |
+|---|---|
+| Always | The user's question, the category list, the list of callable functions |
+| Filtered | Aggregated, rounded totals only — every send written to `AiExchangeLog` |
+| Never | Individual transactions, exact amounts, IBANs, names, raw labels, real balance |
+
+- The model never writes SQL. It can only call **typed C# functions** (`BudgetFunctions`, e.g. `GetSpending(category, period)`), executed by the API.
+- **Everything** sent to the model goes through `PrivacyFilter`, which aggregates/rounds/anonymises and calls `TransparencyLogger`. No other component may call `IChatClient` directly.
+- Single documented exception: for categorisation as a last resort, the model may receive a **merchant name alone** (no amount, date or transaction link).
+- Never log raw transaction data, labels or IBANs (including in exception messages and test output).
+- No Tink type may leak outside `TinkProvider`: providers map to our own domain model.
+
+## Domain model (V1, agreed)
+
+`Transaction`
+- `Id` (Guid), `AccountId` (Guid), `Provider` (string, e.g. "Tink", "Fake"), `ExternalId` (string) — unique on (`Provider`, `ExternalId`) for deduplication
+- `Amount` (**decimal**, never double; negative = expense, positive = income), `Currency` (ISO 4217, 3 letters)
+- `BookingDate` (DateOnly), `ValueDate` (DateOnly?, nullable)
+- `RawLabel` (string, sensitive), `Merchant` (string?, sensitive)
+- `Mcc` (string?, 4 digits), `ProviderCategory` (string?)
+- `Status` (enum `TransactionStatus`: `Pending`, `Booked`)
+- `CategoryId` (Guid?), `CategorySource` (enum: `Provider`, `Mcc`, `Rule`, `Ml`, `AI`, `User`)
+
+`Account` — `Id`, `Provider`, `ExternalId`, `Name`, `IbanMasked` (e.g. `FR76 •••• 1234`, never the full IBAN), `Currency`
+`Category` — `Id`, `Name`, `ParentId` (Guid?, sub-categories)
+`CategoryRule` — `Id`, `Pattern` (e.g. `CARREFOUR`), `CategoryId`
+`MccMapping` — `Mcc` (key), `CategoryId`
+`AiExchangeLog` — `Id`, `CreatedAt`, `Question`, `FunctionCalled`, `PayloadSent` (exactly what the model saw)
+
+Categorisation chain — first level that answers wins: aggregator category → MCC → user rules → ML.NET → local LLM (last resort). A `User` category is final and must never be overwritten; each user correction creates a rule and feeds ML.NET.
+
+Bank status: `Pending` → `Booked`, or `Pending` removed when cancelled by the bank.
+
+## Conventions
+
+- Nullable reference types and implicit usings on; treat warnings seriously, keep the build warning-free.
+- Async all the way for I/O, with `CancellationToken` parameters.
+- Dependency injection only — no static service locators.
+- One class per file; file-scoped namespaces; namespaces match folders.
+- Tests: `MethodName_Scenario_ExpectedResult`, Arrange/Act/Assert, Moq for dependencies. Every privacy rule above must have tests.
+- Commits: Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`, `refactor:`), small and focused.
+- When the architecture changes, update the matching diagram in `docs/architecture/` in the same change.
+- Ask before adding a NuGet package or a new project.
+
+## Commands
+
+```powershell
+dotnet build
+dotnet test
+dotnet run --project src/BlindSpend.Api
+```
+
+## Current status
+
+- [x] Architecture designed, 6 Mermaid diagrams in `docs/architecture/`
+- [x] Solution created (Domain, Application, Infrastructure, Api, UnitTests), references wired, builds
+- [x] Pushed to GitHub (`main`)
+- [ ] **Next:** Domain entities and enums, with unit tests
+- [ ] `IBankDataProvider` + `FakeDataProvider` (realistic fake data for demos)
+- [ ] EF Core `AppDbContext`, PostgreSQL, migrations
+- [ ] Sync service with deduplication
+- [ ] Categorisation chain
+- [ ] `PrivacyFilter`, `TransparencyLogger`, `BudgetFunctions`, `AssistantService`
+- [ ] Tink sandbox provider
+- [ ] React front end
+- [ ] GitHub Actions CI, Aspire
+
+## Working with the developer
+
+The developer is a full-stack dev (C#/.NET, React, TypeScript) getting back up to speed on modern .NET. Be direct and concise. Explain *why* when introducing a .NET 10 / C# 14 feature or a pattern he may not know, since part of the goal is learning.
