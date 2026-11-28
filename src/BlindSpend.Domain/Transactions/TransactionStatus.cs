@@ -1,15 +1,10 @@
 namespace BlindSpend.Domain.Transactions;
 
-/// Booking state of a transaction as reported by the bank.
-/// A pending transaction cancelled by the bank is removed, not flagged:
-/// there is intentionally no "Cancelled" value.
-/// Values are explicit because they are persisted; never renumber them.
+// Booking state reported by the bank.
+// No "Cancelled" value: a cancelled pending transaction is removed.
+// Values are persisted: never renumber them.
 public enum TransactionStatus
 {
-    /// Recorded by the bank but not final yet: the amount may still change
-    /// and the transaction may disappear if cancelled.
-    Pending = 0,
-
-    /// Final and posted to the account statement.
-    Booked = 1,
+    Pending = 0, // not final yet, may change or disappear
+    Booked = 1,  // final, on the statement
 }
