@@ -7,6 +7,8 @@ Règles ajoutées au fur et à mesure. Elles priment sur tout le reste de ce fic
 - **Commits : aucune mention de Claude.** Jamais de ligne `Co-Authored-By: Claude ...` ni de « Generated with Claude Code » dans les messages de commit ou les descriptions de PR. Le seul auteur visible est le développeur.
 - **Pas de vibe coding.** Le développeur écrit le projet lui-même ; Claude guide. À chaque étape : expliquer ce qu'on va faire et pourquoi, puis attendre son accord. Ne jamais enchaîner plusieurs actions (code, commit, push, refacto) de sa propre initiative. Écrire du code seulement quand il le demande explicitement.
 - **Commentaires légers en `//`, pas de commentaires XML** (`/// <summary>`, `<remarks>`…). Une ligne courte là où elle apporte quelque chose (règle métier, donnée sensible, choix non évident) ; les explications détaillées se donnent dans la conversation.
+- **Réponses courtes.** Aller à l'essentiel, pas de longues explications sauf si le développeur les demande.
+- **Toujours penser aux tests unitaires.** À chaque étape qui ajoute ou modifie de la logique (validation, règle métier, règle de confidentialité), proposer les tests utiles correspondants avant de passer à la suite.
 
 ## What this project is
 
