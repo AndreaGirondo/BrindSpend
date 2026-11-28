@@ -61,7 +61,7 @@ Never add a reference that points inward-to-outward (e.g. Domain → anything, A
 - `RawLabel` (string, sensitive), `Merchant` (string?, sensitive)
 - `Mcc` (string?, 4 digits), `ProviderCategory` (string?)
 - `Status` (enum `TransactionStatus`: `Pending`, `Booked`)
-- `CategoryId` (Guid?), `CategorySource` (enum: `Provider`, `Mcc`, `Rule`, `Ml`, `AI`, `User`)
+- `CategoryId` (Guid?), `CategorySource` (enum: `Provider`, `Mcc`, `Rule`, `ML`, `AI`, `User`)
 
 `Account` — `Id`, `Provider`, `ExternalId`, `Name`, `IbanMasked` (e.g. `FR76 •••• 1234`, never the full IBAN), `Currency`
 `Category` — `Id`, `Name`, `ParentId` (Guid?, sub-categories)
