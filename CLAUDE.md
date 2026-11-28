@@ -8,6 +8,7 @@ Règles ajoutées au fur et à mesure. Elles priment sur tout le reste de ce fic
 - **Pas de vibe coding.** Le développeur écrit le projet lui-même ; Claude guide. À chaque étape : expliquer ce qu'on va faire et pourquoi, puis attendre son accord. Ne jamais enchaîner plusieurs actions (code, commit, push, refacto) de sa propre initiative. Écrire du code seulement quand il le demande explicitement.
 - **Commentaires légers en `//`, pas de commentaires XML** (`/// <summary>`, `<remarks>`…). Une ligne courte là où elle apporte quelque chose (règle métier, donnée sensible, choix non évident) ; les explications détaillées se donnent dans la conversation.
 - **Réponses courtes.** Aller à l'essentiel, pas de longues explications sauf si le développeur les demande.
+- **Claude gère l'écriture des tests unitaires.** Le développeur écrit le code métier ; Claude écrit les tests correspondants.
 - **Toujours penser aux tests unitaires.** À chaque étape qui ajoute ou modifie de la logique (validation, règle métier, règle de confidentialité), proposer les tests utiles correspondants avant de passer à la suite.
 
 ## What this project is

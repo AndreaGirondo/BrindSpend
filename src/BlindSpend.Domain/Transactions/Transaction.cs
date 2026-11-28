@@ -1,4 +1,5 @@
 using BlindSpend.Domain.Categories;
+using BlindSpend.Domain.Common;
 
 namespace BlindSpend.Domain.Transactions;
 
@@ -57,12 +58,12 @@ public class Transaction
         ArgumentException.ThrowIfNullOrWhiteSpace(externalId);
         ArgumentException.ThrowIfNullOrWhiteSpace(rawLabel);
 
-        if (!IsValidCurrency(currency))
+        if (!DomainRules.IsValidCurrency(currency))
         {
             throw new ArgumentException("Currency must be a three-letter uppercase ISO 4217 code.", nameof(currency));
         }
 
-        if (mcc is not null && !IsValidMcc(mcc))
+        if (mcc is not null && !DomainRules.IsValidMcc(mcc))
         {
             throw new ArgumentException("MCC must be exactly four digits.", nameof(mcc));
         }
@@ -131,10 +132,4 @@ public class Transaction
 
     // Idempotent: sync may receive the same booked transaction several times.
     public void MarkAsBooked() => Status = TransactionStatus.Booked;
-
-    private static bool IsValidCurrency(string? currency) =>
-        currency is { Length: 3 } && currency.All(char.IsAsciiLetterUpper);
-
-    private static bool IsValidMcc(string mcc) =>
-        mcc.Length == 4 && mcc.All(char.IsAsciiDigit);
 }
