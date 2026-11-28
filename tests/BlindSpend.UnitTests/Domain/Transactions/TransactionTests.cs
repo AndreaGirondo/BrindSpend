@@ -1,3 +1,4 @@
+using BlindSpend.Domain.Categories;
 using BlindSpend.Domain.Transactions;
 
 namespace BlindSpend.UnitTests.Domain.Transactions;
@@ -287,5 +288,199 @@ public class TransactionTests
 
         // Assert
         Assert.DoesNotContain(mcc, exception.Message);
+    }
+
+    // ---- AssignCategory ----
+
+    [Theory]
+    [InlineData(CategorySource.Provider)]
+    [InlineData(CategorySource.Mcc)]
+    [InlineData(CategorySource.Rule)]
+    [InlineData(CategorySource.ML)]
+    [InlineData(CategorySource.AI)]
+    public void AssignCategory_Uncategorised_SetsCategoryAndReturnsTrue(CategorySource source)
+    {
+        // Arrange
+        var transaction = CreateTransaction();
+        var categoryId = Guid.CreateVersion7();
+
+        // Act
+        var assigned = transaction.AssignCategory(categoryId, source);
+
+        // Assert
+        Assert.True(assigned);
+        Assert.Equal(categoryId, transaction.CategoryId);
+        Assert.Equal(source, transaction.CategorySource);
+    }
+
+    [Fact]
+    public void AssignCategory_AlreadyAutoCategorised_OverwritesAndReturnsTrue()
+    {
+        // Arrange
+        var transaction = CreateTransaction();
+        transaction.AssignCategory(Guid.CreateVersion7(), CategorySource.Mcc);
+        var newCategoryId = Guid.CreateVersion7();
+
+        // Act
+        var assigned = transaction.AssignCategory(newCategoryId, CategorySource.ML);
+
+        // Assert
+        Assert.True(assigned);
+        Assert.Equal(newCategoryId, transaction.CategoryId);
+        Assert.Equal(CategorySource.ML, transaction.CategorySource);
+    }
+
+    [Fact]
+    public void AssignCategory_UserCategory_DoesNotOverwriteAndReturnsFalse()
+    {
+        // Arrange
+        var transaction = CreateTransaction();
+        var userCategoryId = Guid.CreateVersion7();
+        transaction.SetUserCategory(userCategoryId);
+
+        // Act
+        var assigned = transaction.AssignCategory(Guid.CreateVersion7(), CategorySource.AI);
+
+        // Assert
+        Assert.False(assigned);
+        Assert.Equal(userCategoryId, transaction.CategoryId);
+        Assert.Equal(CategorySource.User, transaction.CategorySource);
+    }
+
+    [Fact]
+    public void AssignCategory_UserSource_ThrowsArgumentException()
+    {
+        // Arrange
+        var transaction = CreateTransaction();
+        Action act = () => transaction.AssignCategory(Guid.CreateVersion7(), CategorySource.User);
+
+        // Act
+        var exception = Assert.Throws<ArgumentException>(act);
+
+        // Assert
+        Assert.Equal("source", exception.ParamName);
+        Assert.Null(transaction.CategorySource);
+    }
+
+    [Fact]
+    public void AssignCategory_EmptyCategoryId_ThrowsArgumentException()
+    {
+        // Arrange
+        var transaction = CreateTransaction();
+        Action act = () => transaction.AssignCategory(Guid.Empty, CategorySource.Mcc);
+
+        // Act
+        var exception = Assert.Throws<ArgumentException>(act);
+
+        // Assert
+        Assert.Equal("categoryId", exception.ParamName);
+        Assert.Null(transaction.CategoryId);
+    }
+
+    [Fact]
+    public void AssignCategory_UndefinedSource_ThrowsArgumentOutOfRangeException()
+    {
+        // Arrange
+        var transaction = CreateTransaction();
+        Action act = () => transaction.AssignCategory(Guid.CreateVersion7(), (CategorySource)42);
+
+        // Act
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(act);
+
+        // Assert
+        Assert.Equal("source", exception.ParamName);
+        Assert.Null(transaction.CategorySource);
+    }
+
+    // ---- SetUserCategory ----
+
+    [Fact]
+    public void SetUserCategory_Uncategorised_SetsUserCategory()
+    {
+        // Arrange
+        var transaction = CreateTransaction();
+        var categoryId = Guid.CreateVersion7();
+
+        // Act
+        transaction.SetUserCategory(categoryId);
+
+        // Assert
+        Assert.Equal(categoryId, transaction.CategoryId);
+        Assert.Equal(CategorySource.User, transaction.CategorySource);
+    }
+
+    [Fact]
+    public void SetUserCategory_AfterAutoCategory_OverwritesWithUserSource()
+    {
+        // Arrange
+        var transaction = CreateTransaction();
+        transaction.AssignCategory(Guid.CreateVersion7(), CategorySource.Rule);
+        var userCategoryId = Guid.CreateVersion7();
+
+        // Act
+        transaction.SetUserCategory(userCategoryId);
+
+        // Assert
+        Assert.Equal(userCategoryId, transaction.CategoryId);
+        Assert.Equal(CategorySource.User, transaction.CategorySource);
+    }
+
+    [Fact]
+    public void SetUserCategory_AlreadyUserCategory_ReplacesCategory()
+    {
+        // Arrange
+        var transaction = CreateTransaction();
+        transaction.SetUserCategory(Guid.CreateVersion7());
+        var newCategoryId = Guid.CreateVersion7();
+
+        // Act
+        transaction.SetUserCategory(newCategoryId);
+
+        // Assert
+        Assert.Equal(newCategoryId, transaction.CategoryId);
+        Assert.Equal(CategorySource.User, transaction.CategorySource);
+    }
+
+    [Fact]
+    public void SetUserCategory_EmptyCategoryId_ThrowsArgumentException()
+    {
+        // Arrange
+        var transaction = CreateTransaction();
+        var act = () => transaction.SetUserCategory(Guid.Empty);
+
+        // Act
+        var exception = Assert.Throws<ArgumentException>(act);
+
+        // Assert
+        Assert.Equal("categoryId", exception.ParamName);
+        Assert.Null(transaction.CategoryId);
+    }
+
+    // ---- MarkAsBooked ----
+
+    [Fact]
+    public void MarkAsBooked_Pending_SetsBooked()
+    {
+        // Arrange
+        var transaction = CreateTransaction(status: TransactionStatus.Pending);
+
+        // Act
+        transaction.MarkAsBooked();
+
+        // Assert
+        Assert.Equal(TransactionStatus.Booked, transaction.Status);
+    }
+
+    [Fact]
+    public void MarkAsBooked_AlreadyBooked_StaysBooked()
+    {
+        // Arrange
+        var transaction = CreateTransaction(status: TransactionStatus.Booked);
+
+        // Act
+        transaction.MarkAsBooked();
+
+        // Assert
+        Assert.Equal(TransactionStatus.Booked, transaction.Status);
     }
 }

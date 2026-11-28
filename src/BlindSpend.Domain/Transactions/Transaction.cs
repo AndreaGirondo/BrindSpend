@@ -88,6 +88,50 @@ public class Transaction
         Status = status;
     }
 
+    // Used by the automatic categorisation chain.
+    // Returns false when a user category is already set: it is final.
+    public bool AssignCategory(Guid categoryId, CategorySource source)
+    {
+        if (categoryId == Guid.Empty)
+        {
+            throw new ArgumentException("Category id is required.", nameof(categoryId));
+        }
+
+        if (!Enum.IsDefined(source))
+        {
+            throw new ArgumentOutOfRangeException(nameof(source), "Unknown category source.");
+        }
+
+        if (source == Categories.CategorySource.User)
+        {
+            throw new ArgumentException("Use SetUserCategory for user categories.", nameof(source));
+        }
+
+        if (CategorySource == Categories.CategorySource.User)
+        {
+            return false;
+        }
+
+        CategoryId = categoryId;
+        CategorySource = source;
+        return true;
+    }
+
+    // Manual correction by the user: always wins.
+    public void SetUserCategory(Guid categoryId)
+    {
+        if (categoryId == Guid.Empty)
+        {
+            throw new ArgumentException("Category id is required.", nameof(categoryId));
+        }
+
+        CategoryId = categoryId;
+        CategorySource = Categories.CategorySource.User;
+    }
+
+    // Idempotent: sync may receive the same booked transaction several times.
+    public void MarkAsBooked() => Status = TransactionStatus.Booked;
+
     private static bool IsValidCurrency(string? currency) =>
         currency is { Length: 3 } && currency.All(char.IsAsciiLetterUpper);
 
