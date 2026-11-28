@@ -24,7 +24,7 @@ It is a public portfolio project: the goal is clean, well-tested, idiomatic C# /
 - **Bank data:** Tink sandbox in V1, behind `IBankDataProvider` (plus a `FakeDataProvider` for demos)
 - **Front end:** React + TypeScript (types generated from the API's OpenAPI document) — not started yet
 - **Tests:** xUnit + Moq, aiming for high coverage
-- **CI/CD:** GitHub Actions (build, test) — not started yet
+- **CI/CD:** GitHub Actions (`.github/workflows/ci.yml`: format, build, test on every push/PR to `main`)
 - **Planned:** Aspire to orchestrate API + PostgreSQL + Ollama + React
 
 Dev environment: Windows 11, PowerShell, Visual Studio 2026. Repo at `C:\dev\BlindSpend`.
@@ -101,15 +101,16 @@ dotnet run --project src/BlindSpend.Api
 - [x] Architecture designed, 6 Mermaid diagrams in `docs/architecture/`
 - [x] Solution created (Domain, Application, Infrastructure, Api, UnitTests), references wired, builds
 - [x] Pushed to GitHub (`main`)
-- [ ] **Next:** Domain entities and enums, with unit tests
-- [ ] `IBankDataProvider` + `FakeDataProvider` (realistic fake data for demos)
+- [x] GitHub Actions CI (format, build with warnings as errors, test)
+- [x] Domain entities and enums, with unit tests
+- [ ] **Next:** `IBankDataProvider` + `FakeDataProvider` (realistic fake data for demos)
 - [ ] EF Core `AppDbContext`, PostgreSQL, migrations
 - [ ] Sync service with deduplication
 - [ ] Categorisation chain
 - [ ] `PrivacyFilter`, `TransparencyLogger`, `BudgetFunctions`, `AssistantService`
 - [ ] Tink sandbox provider
 - [ ] React front end
-- [ ] GitHub Actions CI, Aspire
+- [ ] Aspire
 
 ## Working with the developer
 
