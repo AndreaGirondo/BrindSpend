@@ -49,7 +49,7 @@ src/BlindSpend.Domain          entities, enums, value objects — depends on not
 src/BlindSpend.Application     use cases, services, interfaces (IBankDataProvider, ...) — depends on Domain
 src/BlindSpend.Infrastructure  EF Core, Tink, Ollama, ML.NET implementations — depends on Application
 src/BlindSpend.Api             controllers, DI composition, configuration — depends on Infrastructure
-tests/BlindSpend.UnitTests     xUnit tests — references Application
+tests/BlindSpend.UnitTests     xUnit tests — references Application and Infrastructure
 docs/architecture/             Mermaid diagrams (C4 L1-L3, sequence, data model, lifecycle) + README
 ```
 
@@ -117,8 +117,8 @@ dotnet run --project src/BlindSpend.Api
 - [x] GitHub Actions CI (format, build with warnings as errors, test)
 - [x] Domain entities and enums, with unit tests
 - [x] `IBankDataProvider` + provider DTOs (`ProviderAccount`, `ProviderTransaction`)
-- [ ] **Next:** `FakeDataProvider` (realistic, deterministic fake data for demos), with unit tests
-- [ ] EF Core `AppDbContext`, PostgreSQL, migrations
+- [x] `FakeDataProvider` (realistic, deterministic fake data for demos), with unit tests
+- [ ] **Next:** EF Core `AppDbContext`, PostgreSQL, migrations
 - [ ] Aspire (AppHost + ServiceDefaults): local PostgreSQL, Ollama, OpenTelemetry
 - [ ] Sync service with deduplication
 - [ ] Categorisation chain
