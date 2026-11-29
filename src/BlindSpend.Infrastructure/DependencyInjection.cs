@@ -1,0 +1,29 @@
+using BlindSpend.Application.BankData;
+using BlindSpend.Infrastructure.BankData.Fake;
+using BlindSpend.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace BlindSpend.Infrastructure;
+
+public static class DependencyInjection
+{
+    public const string ConnectionStringName = "BlindSpend";
+
+    // Registers every Infrastructure implementation. Called once from Program.cs.
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    {
+        // The connection string is read when the DbContext is first used, not at startup:
+        // the API still starts when no database is configured.
+        services.AddDbContext<AppDbContext>(options =>
+            options.UseNpgsql(configuration.GetConnectionString(ConnectionStringName)
+                ?? throw new InvalidOperationException($"Connection string '{ConnectionStringName}' is missing.")));
+
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<IBankDataProvider, FakeDataProvider>();
+
+        return services;
+    }
+}

@@ -47,11 +47,26 @@ C4 diagrams, data model and sequence diagrams: [`docs/architecture`](docs/archit
 
 ## Getting started
 
-Requires the .NET SDK version pinned in [`global.json`](global.json).
+Requires the .NET SDK version pinned in [`global.json`](global.json) and Docker.
 
 ```powershell
 dotnet build
-dotnet test
+dotnet test        # integration tests start a throwaway PostgreSQL container: Docker must be running
+```
+
+To run the API against a local database:
+
+```powershell
+# 1. Start PostgreSQL (local development only)
+docker run -d --name blindspend-db -p 5432:5432 -e POSTGRES_USER=blindspend -e POSTGRES_PASSWORD=blindspend -e POSTGRES_DB=blindspend postgres:17-alpine
+
+# 2. Store the connection string in user-secrets (never in appsettings)
+dotnet user-secrets init --project src/BlindSpend.Api
+dotnet user-secrets set "ConnectionStrings:BlindSpend" "Host=localhost;Port=5432;Database=blindspend;Username=blindspend;Password=blindspend" --project src/BlindSpend.Api
+
+# 3. Create the schema, then run the API
+dotnet tool restore
+dotnet ef database update --project src/BlindSpend.Infrastructure --connection "Host=localhost;Port=5432;Database=blindspend;Username=blindspend;Password=blindspend"
 dotnet run --project src/BlindSpend.Api
 ```
 
@@ -61,7 +76,8 @@ dotnet run --project src/BlindSpend.Api
 - [x] CI pipeline
 - [x] Bank provider abstraction
 - [x] Fake bank provider for demos (90 days of deterministic data)
-- [ ] Persistence (EF Core + PostgreSQL) and Aspire
+- [x] Persistence: EF Core + PostgreSQL, migrations, integration tests on a real database (Testcontainers)
+- [ ] Aspire orchestration
 - [ ] Bank sync with deduplication
 - [ ] Categorisation chain: aggregator → MCC → user rules → ML.NET → AI (last resort)
 - [ ] Privacy filter, transparency log and AI assistant

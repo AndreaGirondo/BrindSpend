@@ -40,6 +40,20 @@ public class AiExchangeLogTests
     }
 
     [Fact]
+    public void Constructor_NonUtcCreatedAt_StoresSameInstantInUtc()
+    {
+        // Arrange
+        var parisTime = new DateTimeOffset(2026, 11, 28, 15, 30, 0, TimeSpan.FromHours(1));
+
+        // Act
+        var log = CreateLog(createdAt: parisTime);
+
+        // Assert
+        Assert.Equal(TimeSpan.Zero, log.CreatedAt.Offset);
+        Assert.Equal(parisTime, log.CreatedAt); // DateTimeOffset equality compares the instant
+    }
+
+    [Fact]
     public void Constructor_EmptyPayload_IsAccepted()
     {
         // Act

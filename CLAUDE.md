@@ -50,6 +50,7 @@ src/BlindSpend.Application     use cases, services, interfaces (IBankDataProvide
 src/BlindSpend.Infrastructure  EF Core, Tink, Ollama, ML.NET implementations — depends on Application
 src/BlindSpend.Api             controllers, DI composition, configuration — depends on Infrastructure
 tests/BlindSpend.UnitTests     xUnit tests — references Application and Infrastructure
+tests/BlindSpend.IntegrationTests  xUnit + Testcontainers: real PostgreSQL in Docker (needs Docker running)
 docs/architecture/             Mermaid diagrams (C4 L1-L3, sequence, data model, lifecycle) + README
 ```
 
@@ -107,6 +108,8 @@ Bank status: `Pending` → `Booked`, or `Pending` removed when cancelled by the 
 dotnet build
 dotnet test
 dotnet run --project src/BlindSpend.Api
+dotnet tool restore                                        # installs dotnet-ef (local tool)
+dotnet ef migrations add <Name> --project src/BlindSpend.Infrastructure --output-dir Persistence/Migrations
 ```
 
 ## Current status
@@ -118,7 +121,8 @@ dotnet run --project src/BlindSpend.Api
 - [x] Domain entities and enums, with unit tests
 - [x] `IBankDataProvider` + provider DTOs (`ProviderAccount`, `ProviderTransaction`)
 - [x] `FakeDataProvider` (realistic, deterministic fake data for demos), with unit tests
-- [ ] **Next:** EF Core `AppDbContext`, PostgreSQL, migrations
+- [x] EF Core `AppDbContext`, PostgreSQL mapping, initial migration, integration tests (Testcontainers)
+- [ ] **Next:** Aspire (see below) — until then, local PostgreSQL via `docker run` (see README)
 - [ ] Aspire (AppHost + ServiceDefaults): local PostgreSQL, Ollama, OpenTelemetry
 - [ ] Sync service with deduplication
 - [ ] Categorisation chain
