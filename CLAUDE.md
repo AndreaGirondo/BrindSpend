@@ -27,6 +27,19 @@ It is a public portfolio project: the goal is clean, well-tested, idiomatic C# /
 - **CI/CD:** GitHub Actions (`.github/workflows/ci.yml`: format, build, test on every push/PR to `main`)
 - **Planned:** Aspire to orchestrate API + PostgreSQL + Ollama + React
 
+## Azure strategy (decided)
+
+Local-first now, Azure-ready by design; Azure deployment comes last. The target cloud is Azure (it also serves as preparation for the Microsoft AI-200 exam).
+
+- **AI:** Ollama locally and in tests; an Azure-hosted model in production, both behind `IChatClient` — switched by configuration, never by code.
+- **Every external service sits behind an Application interface** (`IChatClient`, `IBankDataProvider`, later `IMessagePublisher`, `ICache`, ...). Moving to Azure = a new Infrastructure implementation, nothing else changes.
+- **Nothing hard-coded:** URLs, model names, connection strings go through configuration (Options pattern). Secrets in user-secrets locally, Azure Key Vault later.
+- **Aspire as soon as PostgreSQL arrives:** runs everything locally (PostgreSQL, Redis, Ollama, Cosmos DB and Service Bus emulators) and provides OpenTelemetry; deployed later with `azd` to Azure Container Apps.
+- **No speculative abstractions:** an interface is created only when a feature needs it.
+- **Cost:** no Azure spending during development. When deploying: free tiers first, a budget alert, one resource group, `azd down` after use.
+
+Azure services planned later (mapped to AI-200): Container Registry + Container Apps, Azure Database for PostgreSQL (+ pgvector), Cosmos DB (`AiExchangeLog`, change feed), Managed Redis (cache), Service Bus + Event Grid + Functions (background sync), Key Vault, App Configuration, Application Insights (OpenTelemetry, KQL).
+
 Dev environment: Windows 11, PowerShell, Visual Studio 2026. Repo at `C:\dev\BlindSpend`.
 
 ## Solution structure (Clean Architecture)
@@ -103,14 +116,17 @@ dotnet run --project src/BlindSpend.Api
 - [x] Pushed to GitHub (`main`)
 - [x] GitHub Actions CI (format, build with warnings as errors, test)
 - [x] Domain entities and enums, with unit tests
-- [ ] **Next:** `IBankDataProvider` + `FakeDataProvider` (realistic fake data for demos)
+- [x] `IBankDataProvider` + provider DTOs (`ProviderAccount`, `ProviderTransaction`)
+- [ ] **Next:** `FakeDataProvider` (realistic, deterministic fake data for demos), with unit tests
 - [ ] EF Core `AppDbContext`, PostgreSQL, migrations
+- [ ] Aspire (AppHost + ServiceDefaults): local PostgreSQL, Ollama, OpenTelemetry
 - [ ] Sync service with deduplication
 - [ ] Categorisation chain
 - [ ] `PrivacyFilter`, `TransparencyLogger`, `BudgetFunctions`, `AssistantService`
 - [ ] Tink sandbox provider
 - [ ] React front end
-- [ ] Aspire
+- [x] Root README (pitch, privacy model, architecture, status) — keep its Status section in sync with this list
+- [ ] Azure deployment (`azd`, Container Apps, Key Vault, App Configuration...) — see "Azure strategy"
 
 ## Working with the developer
 

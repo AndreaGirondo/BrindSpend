@@ -1,13 +1,13 @@
-# BlindSpend · Modèle de données (V1)
+# BlindSpend · Data model (V1)
 
 ```mermaid
 erDiagram
-  ACCOUNT ||--o{ TRANSACTION : "contient"
-  CATEGORY ||--o{ TRANSACTION : "classe"
-  CATEGORY ||--o{ CATEGORY : "parent de"
-  CATEGORY ||--o{ CATEGORY_RULE : "cible de"
-  CATEGORY ||--o{ MCC_MAPPING : "cible de"
-  AI_EXCHANGE_LOG }o--o{ TRANSACTION : "agrège"
+  ACCOUNT ||--o{ TRANSACTION : "contains"
+  CATEGORY ||--o{ TRANSACTION : "classifies"
+  CATEGORY ||--o{ CATEGORY : "parent of"
+  CATEGORY ||--o{ CATEGORY_RULE : "target of"
+  CATEGORY ||--o{ MCC_MAPPING : "target of"
+  AI_EXCHANGE_LOG }o--o{ TRANSACTION : "aggregates"
 
   ACCOUNT {
     guid Id PK
@@ -56,3 +56,5 @@ erDiagram
     string PayloadSent
   }
 ```
+
+`AI_EXCHANGE_LOG` has no foreign key: it stores aggregated totals, never a link to an individual transaction.

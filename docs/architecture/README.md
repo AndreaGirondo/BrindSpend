@@ -7,7 +7,7 @@ All diagrams are written in [Mermaid](https://mermaid.js.org/) ("diagrams as cod
 
 > **The AI never sees raw bank data.**
 
-The language model only understands the question and chooses which function to call. The .NET API runs the calculation on the local database, and only a filtered result is sent back to the model.
+The language model only understands the question and chooses which function to call. The .NET API runs the calculation on its own database, and only a filtered result is sent back to the model.
 
 | Level | What the AI can see |
 |---|---|
@@ -15,7 +15,7 @@ The language model only understands the question and chooses which function to c
 | **Filtered** | Aggregated, rounded totals (e.g. "≈ 310 € on restaurants"), every send recorded in the transparency log |
 | **Never** | Individual transactions, exact amounts, IBANs, names, raw bank labels, real balance |
 
-**Single, documented exception:** when a merchant cannot be categorised by any other means (see the categorisation chain below), the local model receives the merchant name alone — no amount, no date, no link to a transaction.
+**Single, documented exception:** when a merchant cannot be categorised by any other means (see the categorisation chain below), the model receives the merchant name alone — no amount, no date, no link to a transaction.
 
 ## Diagrams
 
@@ -34,7 +34,8 @@ Read them in order, from the widest view to the most detailed.
 
 - **Clean Architecture** — four projects: `Domain` → `Application` → `Infrastructure` → `Api`. The domain depends on nothing.
 - **Interchangeable bank provider** — the app only knows `IBankDataProvider`. V1 uses the Tink sandbox (`TinkProvider`) and fake demo data (`FakeDataProvider`); no Tink type ever leaves its provider.
-- **Local AI behind an abstraction** — Ollama is reached through `IChatClient` (Microsoft.Extensions.AI), so the model can be swapped without touching business code.
+- **AI behind an abstraction** — the model is reached through `IChatClient` (Microsoft.Extensions.AI): Ollama locally, an Azure-hosted model in production, swapped by configuration without touching business code.
+- **Local-first, Azure-ready** — every external service sits behind an Application interface and nothing is hard-coded, so moving to Azure only adds Infrastructure implementations.
 - **Typed function calling, no generated SQL** — the model can only call C# functions such as `GetSpending(category, period)`.
 - **Money as `decimal`** — never `double`; negative amounts are expenses, positive amounts are income.
 - **Deduplication** — a transaction is unique by `Provider` + `ExternalId`.
@@ -42,8 +43,8 @@ Read them in order, from the widest view to the most detailed.
   1. category provided by the aggregator
   2. MCC code (card merchant category)
   3. user rules (e.g. `CARREFOUR` → Groceries)
-  4. local ML.NET classifier
-  5. local LLM, as a last resort
+  4. ML.NET classifier
+  5. AI model, as a last resort (merchant name only)
   
   A category chosen by the user (`CategorySource = User`) is final and is never overwritten.
 
