@@ -60,7 +60,7 @@ dotnet run --project src/BlindSpend.Api
 - [x] Domain model (transactions, accounts, categories, rules, AI exchange log) with unit tests
 - [x] CI pipeline
 - [x] Bank provider abstraction
-- [ ] Fake bank provider for demos
+- [x] Fake bank provider for demos (90 days of deterministic data)
 - [ ] Persistence (EF Core + PostgreSQL) and Aspire
 - [ ] Bank sync with deduplication
 - [ ] Categorisation chain: aggregator → MCC → user rules → ML.NET → AI (last resort)
