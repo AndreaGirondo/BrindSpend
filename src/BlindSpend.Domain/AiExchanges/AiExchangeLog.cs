@@ -22,7 +22,7 @@ public class AiExchangeLog
         }
 
         Id = Guid.CreateVersion7();
-        CreatedAt = createdAt;
+        CreatedAt = createdAt.ToUniversalTime(); // always UTC: same instant, single time zone in storage
         Question = question;
         FunctionCalled = functionCalled;
         PayloadSent = payloadSent;

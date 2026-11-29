@@ -6,6 +6,7 @@
     <Project Path="src/BlindSpend.Infrastructure/BlindSpend.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/BlindSpend.IntegrationTests/BlindSpend.IntegrationTests.csproj" />
     <Project Path="tests/BlindSpend.UnitTests/BlindSpend.UnitTests.csproj" />
   </Folder>
 </Solution>
