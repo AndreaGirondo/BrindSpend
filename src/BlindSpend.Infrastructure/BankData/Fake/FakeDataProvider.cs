@@ -78,13 +78,15 @@ public class FakeDataProvider(TimeProvider timeProvider) : IBankDataProvider
 
     private static List<ProviderTransaction> GenerateChecking(DateOnly today)
     {
-        // Fixed seed: same data on every call. Never seed with string.GetHashCode(),
-        // which changes between process runs in .NET.
-        var random = new Random(42);
         var builder = new HistoryBuilder("chk", today);
 
         foreach (var day in HistoryDates(today))
         {
+            // One seed per calendar day: a given day always has the same transactions,
+            // whatever "today" is, so a sync the next day finds the same external ids.
+            // Never seed with string.GetHashCode(): it changes between process runs in .NET.
+            var random = new Random(day.DayNumber);
+
             switch (day.Day)
             {
                 case 1:
@@ -152,19 +154,27 @@ public class FakeDataProvider(TimeProvider timeProvider) : IBankDataProvider
     private sealed record CardMerchant(
         string Label, string? Name, string? Mcc, string? Category, decimal MinAmount, decimal MaxAmount);
 
-    // Builds transactions with unique external ids and the right status for their date.
+    // Builds transactions with stable external ids and the right status for their date.
     private sealed class HistoryBuilder(string prefix, DateOnly today)
     {
-        private int _sequence;
+        private DateOnly _currentDay;
+        private int _indexInDay;
 
         public List<ProviderTransaction> Transactions { get; } = [];
 
         public void Add(DateOnly day, decimal amount, string rawLabel, string? merchant, string? mcc, string? category)
         {
+            if (day != _currentDay)
+            {
+                _currentDay = day;
+                _indexInDay = 0;
+            }
+
             var isPending = day > today.AddDays(-PendingDays);
 
             Transactions.Add(new ProviderTransaction(
-                ExternalId: $"fake-{prefix}-{++_sequence:D4}",
+                // Date + position in the day: the same transaction keeps its id from one sync to the next.
+                ExternalId: $"fake-{prefix}-{day.ToString("yyyyMMdd", CultureInfo.InvariantCulture)}-{++_indexInDay:D2}",
                 Amount: amount,
                 Currency: Currency,
                 BookingDate: day,

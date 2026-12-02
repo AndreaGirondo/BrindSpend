@@ -351,6 +351,47 @@ public class FakeDataProviderTests
         Assert.All(transactions, t => Assert.True(t.BookingDate <= otherToday));
     }
 
+    // ---- GetTransactionsAsync: stability over time (needed for deduplication) ----
+
+    [Fact]
+    public async Task GetTransactionsAsync_NextDay_KeepsSameTransactionsForOverlappingDays()
+    {
+        // Arrange
+        var monday = CreateProvider(Today);
+        var tuesday = CreateProvider(Today.AddDays(1));
+        var overlapFrom = NinetyDaysAgo.AddDays(5);
+        var overlapTo = Today.AddDays(-5);  // booked on both days
+
+        // Act
+        var first = await monday.GetTransactionsAsync(CheckingAccountId, overlapFrom, overlapTo, CancellationToken.None);
+        var second = await tuesday.GetTransactionsAsync(CheckingAccountId, overlapFrom, overlapTo, CancellationToken.None);
+
+        // Assert: same ids, amounts and labels, so a daily sync never creates duplicates.
+        Assert.Equal(first, second);
+    }
+
+    [Fact]
+    public async Task GetTransactionsAsync_DaysLater_PendingTransactionBecomesBookedWithSameId()
+    {
+        // Arrange
+        var today = CreateProvider(Today);
+        var threeDaysLater = CreateProvider(Today.AddDays(3));
+
+        // Act
+        var pendingToday = (await GetLast90DaysAsync(today)).Where(t => t.Status == TransactionStatus.Pending).ToList();
+        var later = await threeDaysLater.GetTransactionsAsync(
+            CheckingAccountId, NinetyDaysAgo, Today.AddDays(3), CancellationToken.None);
+
+        // Assert
+        Assert.NotEmpty(pendingToday);
+        Assert.All(pendingToday, pending =>
+        {
+            var sameLater = Assert.Single(later, t => t.ExternalId == pending.ExternalId);
+            Assert.Equal(TransactionStatus.Booked, sameLater.Status);
+            Assert.Equal(pending.Amount, sameLater.Amount);
+        });
+    }
+
     [Fact]
     public async Task GetTransactionsAsync_CancelledToken_ThrowsOperationCanceledException()
     {
