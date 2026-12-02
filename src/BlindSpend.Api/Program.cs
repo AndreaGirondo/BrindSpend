@@ -2,7 +2,8 @@ using BlindSpend.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// OpenTelemetry, health checks, service discovery and resilience (BlindSpend.ServiceDefaults).
+builder.AddServiceDefaults();
 
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddControllers();
@@ -15,6 +16,7 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    await app.Services.MigrateDatabaseAsync(app.Configuration);
 }
 
 app.UseHttpsRedirection();
@@ -22,5 +24,6 @@ app.UseHttpsRedirection();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapDefaultEndpoints(); // /health and /alive, development only
 
 app.Run();

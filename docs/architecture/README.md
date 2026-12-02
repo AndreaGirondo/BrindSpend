@@ -35,6 +35,7 @@ Read them in order, from the widest view to the most detailed.
 - **Clean Architecture** — four projects: `Domain` → `Application` → `Infrastructure` → `Api`. The domain depends on nothing.
 - **Interchangeable bank provider** — the app only knows `IBankDataProvider`. V1 uses the Tink sandbox (`TinkProvider`) and fake demo data (`FakeDataProvider`); no Tink type ever leaves its provider.
 - **AI behind an abstraction** — the model is reached through `IChatClient` (Microsoft.Extensions.AI): Ollama locally, an Azure-hosted model in production, swapped by configuration without touching business code.
+- **Aspire for local orchestration** — `BlindSpend.AppHost` starts PostgreSQL and the API with the right configuration; `BlindSpend.ServiceDefaults` adds OpenTelemetry and health checks. It changes how the containers are run, not the containers themselves (see diagram 2).
 - **Local-first, Azure-ready** — every external service sits behind an Application interface and nothing is hard-coded, so moving to Azure only adds Infrastructure implementations.
 - **Typed function calling, no generated SQL** — the model can only call C# functions such as `GetSpending(category, period)`.
 - **Money as `decimal`** — never `double`; negative amounts are expenses, positive amounts are income.

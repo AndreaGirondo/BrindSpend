@@ -7,6 +7,7 @@ Règles ajoutées au fur et à mesure. Elles priment sur tout le reste de ce fic
 - **Commits : aucune mention de Claude.** Jamais de ligne `Co-Authored-By: Claude ...` ni de « Generated with Claude Code » dans les messages de commit ou les descriptions de PR. Le seul auteur visible est le développeur.
 - **Pas de vibe coding.** Le développeur écrit le projet lui-même ; Claude guide. À chaque étape : expliquer ce qu'on va faire et pourquoi, puis attendre son accord. Ne jamais enchaîner plusieurs actions (code, commit, push, refacto) de sa propre initiative. Écrire du code seulement quand il le demande explicitement.
 - **Commentaires légers en `//`, pas de commentaires XML** (`/// <summary>`, `<remarks>`…). Une ligne courte là où elle apporte quelque chose (règle métier, donnée sensible, choix non évident) ; les explications détaillées se donnent dans la conversation.
+- **Git : Claude ne commite ni ne pousse lui-même.** Dès qu'une étape est terminée et vérifiée (build, tests, format), il propose les commandes `git add` / `git commit` / `git push` prêtes à copier ; le développeur les lance.
 - **Réponses courtes.** Aller à l'essentiel, pas de longues explications sauf si le développeur les demande.
 - **Claude gère l'écriture des tests unitaires.** Le développeur écrit le code métier ; Claude écrit les tests correspondants.
 - **Toujours penser aux tests unitaires.** À chaque étape qui ajoute ou modifie de la logique (validation, règle métier, règle de confidentialité), proposer les tests utiles correspondants avant de passer à la suite.
@@ -49,6 +50,8 @@ src/BlindSpend.Domain          entities, enums, value objects — depends on not
 src/BlindSpend.Application     use cases, services, interfaces (IBankDataProvider, ...) — depends on Domain
 src/BlindSpend.Infrastructure  EF Core, Tink, Ollama, ML.NET implementations — depends on Application
 src/BlindSpend.Api             controllers, DI composition, configuration — depends on Infrastructure
+src/BlindSpend.AppHost         Aspire orchestration (PostgreSQL + pgAdmin + API, dashboard) — dev only
+src/BlindSpend.ServiceDefaults Aspire shared defaults: OpenTelemetry, health checks, resilience — referenced by Api
 tests/BlindSpend.UnitTests     xUnit tests — references Application and Infrastructure
 tests/BlindSpend.IntegrationTests  xUnit + Testcontainers: real PostgreSQL in Docker (needs Docker running)
 docs/architecture/             Mermaid diagrams (C4 L1-L3, sequence, data model, lifecycle) + README
@@ -107,7 +110,7 @@ Bank status: `Pending` → `Booked`, or `Pending` removed when cancelled by the 
 ```powershell
 dotnet build
 dotnet test
-dotnet run --project src/BlindSpend.Api
+dotnet run --project src/BlindSpend.AppHost               # whole app via Aspire (Docker must be running)
 dotnet tool restore                                        # installs dotnet-ef (local tool)
 dotnet ef migrations add <Name> --project src/BlindSpend.Infrastructure --output-dir Persistence/Migrations
 ```
@@ -122,9 +125,8 @@ dotnet ef migrations add <Name> --project src/BlindSpend.Infrastructure --output
 - [x] `IBankDataProvider` + provider DTOs (`ProviderAccount`, `ProviderTransaction`)
 - [x] `FakeDataProvider` (realistic, deterministic fake data for demos), with unit tests
 - [x] EF Core `AppDbContext`, PostgreSQL mapping, initial migration, integration tests (Testcontainers)
-- [ ] **Next:** Aspire (see below) — until then, local PostgreSQL via `docker run` (see README)
-- [ ] Aspire (AppHost + ServiceDefaults): local PostgreSQL, Ollama, OpenTelemetry
-- [ ] Sync service with deduplication
+- [x] Aspire 13.6 (AppHost + ServiceDefaults): local PostgreSQL + pgAdmin, OpenTelemetry, health checks; migrations applied at startup in Development. Ollama will be added with the AI features.
+- [ ] **Next:** Sync service with deduplication
 - [ ] Categorisation chain
 - [ ] `PrivacyFilter`, `TransparencyLogger`, `BudgetFunctions`, `AssistantService`
 - [ ] Tink sandbox provider

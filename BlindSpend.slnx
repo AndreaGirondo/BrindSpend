@@ -1,9 +1,11 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/BlindSpend.Api/BlindSpend.Api.csproj" />
+    <Project Path="src/BlindSpend.AppHost/BlindSpend.AppHost.csproj" />
     <Project Path="src/BlindSpend.Application/BlindSpend.Application.csproj" />
     <Project Path="src/BlindSpend.Domain/BlindSpend.Domain.csproj" />
     <Project Path="src/BlindSpend.Infrastructure/BlindSpend.Infrastructure.csproj" />
+    <Project Path="src/BlindSpend.ServiceDefaults/BlindSpend.ServiceDefaults.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/BlindSpend.IntegrationTests/BlindSpend.IntegrationTests.csproj" />

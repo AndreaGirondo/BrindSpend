@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\BlindSpend.Infrastructure\BlindSpend.Infrastructure.csproj" />
+    <ProjectReference Include="..\BlindSpend.ServiceDefaults\BlindSpend.ServiceDefaults.csproj" />
   </ItemGroup>
 
 </Project>

@@ -31,7 +31,10 @@ src/BlindSpend.Domain          entities and business rules — depends on nothin
 src/BlindSpend.Application     use cases and interfaces (IBankDataProvider, ...)
 src/BlindSpend.Infrastructure  EF Core, bank providers, AI clients
 src/BlindSpend.Api             ASP.NET Core controllers, dependency injection
+src/BlindSpend.AppHost         Aspire: runs PostgreSQL + API locally, dashboard with logs and traces
+src/BlindSpend.ServiceDefaults Aspire: OpenTelemetry, health checks, resilience
 tests/BlindSpend.UnitTests     xUnit tests
+tests/BlindSpend.IntegrationTests  xUnit + Testcontainers on a real PostgreSQL
 ```
 
 C4 diagrams, data model and sequence diagrams: [`docs/architecture`](docs/architecture/README.md).
@@ -43,7 +46,8 @@ C4 diagrams, data model and sequence diagrams: [`docs/architecture`](docs/archit
 - **Bank data:** Tink sandbox (PSD2), behind `IBankDataProvider`, plus a fake provider for demos
 - **Front end:** React + TypeScript *(planned)*
 - **Tests & CI:** xUnit, GitHub Actions (format check, build with warnings as errors, tests)
-- **Cloud:** local-first and Azure-ready — Aspire, then Azure Container Apps *(planned)*
+- **Orchestration & observability:** Aspire (local PostgreSQL, OpenTelemetry dashboard)
+- **Cloud:** local-first and Azure-ready — Azure Container Apps *(planned)*
 
 ## Getting started
 
@@ -54,21 +58,13 @@ dotnet build
 dotnet test        # integration tests start a throwaway PostgreSQL container: Docker must be running
 ```
 
-To run the API against a local database:
+To run the whole app locally (Docker must be running):
 
 ```powershell
-# 1. Start PostgreSQL (local development only)
-docker run -d --name blindspend-db -p 5432:5432 -e POSTGRES_USER=blindspend -e POSTGRES_PASSWORD=blindspend -e POSTGRES_DB=blindspend postgres:17-alpine
-
-# 2. Store the connection string in user-secrets (never in appsettings)
-dotnet user-secrets init --project src/BlindSpend.Api
-dotnet user-secrets set "ConnectionStrings:BlindSpend" "Host=localhost;Port=5432;Database=blindspend;Username=blindspend;Password=blindspend" --project src/BlindSpend.Api
-
-# 3. Create the schema, then run the API
-dotnet tool restore
-dotnet ef database update --project src/BlindSpend.Infrastructure --connection "Host=localhost;Port=5432;Database=blindspend;Username=blindspend;Password=blindspend"
-dotnet run --project src/BlindSpend.Api
+dotnet run --project src/BlindSpend.AppHost
 ```
+
+Aspire starts PostgreSQL (with pgAdmin) and the API, injects the connection string, applies the migrations in Development, and prints the URL of its dashboard (logs, traces, metrics, health).
 
 ## Status
 
@@ -77,7 +73,7 @@ dotnet run --project src/BlindSpend.Api
 - [x] Bank provider abstraction
 - [x] Fake bank provider for demos (90 days of deterministic data)
 - [x] Persistence: EF Core + PostgreSQL, migrations, integration tests on a real database (Testcontainers)
-- [ ] Aspire orchestration
+- [x] Aspire orchestration (PostgreSQL, OpenTelemetry, health checks)
 - [ ] Bank sync with deduplication
 - [ ] Categorisation chain: aggregator → MCC → user rules → ML.NET → AI (last resort)
 - [ ] Privacy filter, transparency log and AI assistant

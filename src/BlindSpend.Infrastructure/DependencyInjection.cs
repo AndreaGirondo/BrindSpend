@@ -26,4 +26,19 @@ public static class DependencyInjection
 
         return services;
     }
+
+    // Development only: creates or updates the schema at startup. Skipped when no database
+    // is configured, so "dotnet run" still works without Aspire or user-secrets.
+    public static async Task MigrateDatabaseAsync(
+        this IServiceProvider services, IConfiguration configuration, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(configuration.GetConnectionString(ConnectionStringName)))
+        {
+            return;
+        }
+
+        await using var scope = services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await context.Database.MigrateAsync(cancellationToken);
+    }
 }
