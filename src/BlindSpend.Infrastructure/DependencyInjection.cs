@@ -1,6 +1,8 @@
 using BlindSpend.Application.BankData;
+using BlindSpend.Application.Persistence;
 using BlindSpend.Infrastructure.BankData.Fake;
 using BlindSpend.Infrastructure.Persistence;
+using BlindSpend.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,6 +22,12 @@ public static class DependencyInjection
         services.AddDbContext<AppDbContext>(options =>
             options.UseNpgsql(configuration.GetConnectionString(ConnectionStringName)
                 ?? throw new InvalidOperationException($"Connection string '{ConnectionStringName}' is missing.")));
+
+        // Scoped = one instance per request: all repositories share the same AppDbContext,
+        // so a single IUnitOfWork.SaveChangesAsync commits everything atomically.
+        services.AddScoped<IAccountRepository, AccountRepository>();
+        services.AddScoped<ITransactionRepository, TransactionRepository>();
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<IBankDataProvider, FakeDataProvider>();

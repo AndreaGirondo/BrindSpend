@@ -126,7 +126,8 @@ dotnet ef migrations add <Name> --project src/BlindSpend.Infrastructure --output
 - [x] `FakeDataProvider` (realistic, deterministic fake data for demos), with unit tests
 - [x] EF Core `AppDbContext`, PostgreSQL mapping, initial migration, integration tests (Testcontainers)
 - [x] Aspire 13.6 (AppHost + ServiceDefaults): local PostgreSQL + pgAdmin, OpenTelemetry, health checks; migrations applied at startup in Development. Ollama will be added with the AI features.
-- [ ] **Next:** Sync service with deduplication
+- [x] Sync service with deduplication (`SyncService` in Application, EF Core repositories + `UnitOfWork` in Infrastructure), unit + end-to-end tests
+- [ ] **Next:** `POST /api/sync` endpoint (`SyncController`)
 - [ ] Categorisation chain
 - [ ] `PrivacyFilter`, `TransparencyLogger`, `BudgetFunctions`, `AssistantService`
 - [ ] Tink sandbox provider

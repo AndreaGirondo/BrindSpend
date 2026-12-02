@@ -16,14 +16,15 @@ internal static class TestData
         string provider = "Fake",
         string? externalId = null,
         decimal amount = -42.50m,
-        TransactionStatus status = TransactionStatus.Booked) =>
+        TransactionStatus status = TransactionStatus.Booked,
+        DateOnly? bookingDate = null) =>
         new(
             accountId,
             provider,
             externalId ?? UniqueId(),
             amount,
             "EUR",
-            new DateOnly(2026, 11, 28),
+            bookingDate ?? new DateOnly(2026, 11, 28),
             new DateOnly(2026, 11, 29),
             "CB CARREFOUR 28/11",
             "Carrefour",
