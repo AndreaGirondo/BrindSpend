@@ -75,7 +75,7 @@ Aspire starts PostgreSQL (with pgAdmin) and the API, injects the connection stri
 - [x] Persistence: EF Core + PostgreSQL, migrations, integration tests on a real database (Testcontainers)
 - [x] Aspire orchestration (PostgreSQL, OpenTelemetry, health checks)
 - [x] Bank sync: deduplication, pending → booked, cancelled pending removed, saved atomically
-- [ ] Sync API endpoint
+- [x] Sync API endpoint: `POST /api/sync?days=90`
 - [ ] Categorisation chain: aggregator → MCC → user rules → ML.NET → AI (last resort)
 - [ ] Privacy filter, transparency log and AI assistant
 - [ ] Tink sandbox provider

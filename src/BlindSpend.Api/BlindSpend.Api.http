@@ -1,1 +1,13 @@
 @BlindSpend.Api_HostAddress = http://localhost:5034
+
+### Import the last 90 days from the bank (counts only in the response)
+POST {{BlindSpend.Api_HostAddress}}/api/sync
+Accept: application/json
+
+### Import the last 7 days
+POST {{BlindSpend.Api_HostAddress}}/api/sync?days=7
+Accept: application/json
+
+### Out of range: returns 400 with a validation problem
+POST {{BlindSpend.Api_HostAddress}}/api/sync?days=0
+Accept: application/json
