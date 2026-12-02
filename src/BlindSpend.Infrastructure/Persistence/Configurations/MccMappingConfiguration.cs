@@ -1,4 +1,5 @@
 using BlindSpend.Domain.Categories;
+using BlindSpend.Infrastructure.Persistence.Seed;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -12,5 +13,7 @@ public class MccMappingConfiguration : IEntityTypeConfiguration<MccMapping>
         builder.Property(m => m.Mcc).HasMaxLength(4).IsFixedLength();
 
         builder.HasOne<Category>().WithMany().HasForeignKey(m => m.CategoryId).OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasData(ReferenceData.MccMappings);
     }
 }

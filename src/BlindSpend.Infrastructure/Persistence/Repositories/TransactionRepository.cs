@@ -13,6 +13,12 @@ public class TransactionRepository(AppDbContext context) : ITransactionRepositor
             .OrderBy(t => t.BookingDate)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<Transaction>> GetUncategorisedAsync(CancellationToken cancellationToken) =>
+        await context.Transactions
+            .Where(t => t.CategorySource == null)
+            .OrderBy(t => t.BookingDate)
+            .ToListAsync(cancellationToken);
+
     // Tracked only: saved by IUnitOfWork.
     public void Add(Transaction transaction) => context.Transactions.Add(transaction);
 

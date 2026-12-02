@@ -1,9 +1,14 @@
 using System.ComponentModel.DataAnnotations;
 using System.Reflection;
+using BlindSpend.Api.Contracts;
 using BlindSpend.Api.Controllers;
 using BlindSpend.Application.BankData;
+using BlindSpend.Application.Categorisation;
 using BlindSpend.Application.Persistence;
 using BlindSpend.Application.Sync;
+using BlindSpend.Domain.Categories;
+using BlindSpend.Domain.Transactions;
+using BlindSpend.UnitTests.Application.Categorisation;
 using BlindSpend.UnitTests.TestDoubles;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
@@ -29,19 +34,33 @@ public class SyncControllerTests
             .ReturnsAsync([]);
     }
 
-    // SyncService is a concrete class: the controller is tested with the real one over mocked dependencies.
+    // Waiting for categorisation after the import: one transaction the aggregator labelled "Groceries".
+    private readonly List<Transaction> _uncategorised =
+        [CategorisationTestData.Transaction(providerCategory: "Groceries")];
+
+    // The services are concrete classes: the controller is tested with the real ones over mocked dependencies.
     private SyncController CreateController()
     {
         var transactions = new Mock<ITransactionRepository>();
         transactions
             .Setup(r => r.GetByAccountAsync(It.IsAny<Guid>(), It.IsAny<DateOnly>(), It.IsAny<DateOnly>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
+        transactions
+            .Setup(r => r.GetUncategorisedAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => _uncategorised);
+
+        var categorisationData = new Mock<ICategorisationDataRepository>();
+        categorisationData
+            .Setup(r => r.LoadAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CategorisationTestData.Data());
 
         var syncService = new SyncService(
             _provider.Object, new Mock<IAccountRepository>().Object, transactions.Object, _unitOfWork.Object);
+        var categorisationService = new CategorisationService(
+            transactions.Object, categorisationData.Object, _unitOfWork.Object);
         var now = new DateTimeOffset(Today.ToDateTime(new TimeOnly(10, 0)), TimeSpan.Zero);
 
-        return new SyncController(syncService, new FixedTimeProvider(now));
+        return new SyncController(syncService, categorisationService, new FixedTimeProvider(now));
     }
 
     [Fact]
@@ -86,11 +105,15 @@ public class SyncControllerTests
 
         // Assert
         var ok = Assert.IsType<OkObjectResult>(response.Result);
-        Assert.Equal(new SyncResult(AccountsAdded: 1, TransactionsAdded: 0, TransactionsBooked: 0, TransactionsRemoved: 0), ok.Value);
+        Assert.Equal(
+            new SyncResponse(
+                AccountsAdded: 1, TransactionsAdded: 0, TransactionsBooked: 0, TransactionsRemoved: 0,
+                TransactionsCategorised: 1, StillUncategorised: 0),
+            ok.Value);
     }
 
     [Fact]
-    public async Task Sync_Always_SavesChanges()
+    public async Task Sync_AfterImport_CategorisesNewTransactions()
     {
         // Arrange
         var controller = CreateController();
@@ -99,7 +122,22 @@ public class SyncControllerTests
         await controller.Sync();
 
         // Assert
-        _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+        var transaction = Assert.Single(_uncategorised);
+        Assert.Equal(CategorisationTestData.Groceries.Id, transaction.CategoryId);
+        Assert.Equal(CategorySource.Provider, transaction.CategorySource);
+    }
+
+    [Fact]
+    public async Task Sync_Always_SavesImportThenCategorisation()
+    {
+        // Arrange
+        var controller = CreateController();
+
+        // Act
+        await controller.Sync();
+
+        // Assert: one save for the import, one for the categorisation.
+        _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Exactly(2));
     }
 
     [Fact]

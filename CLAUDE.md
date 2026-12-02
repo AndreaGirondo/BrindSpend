@@ -128,7 +128,8 @@ dotnet ef migrations add <Name> --project src/BlindSpend.Infrastructure --output
 - [x] Aspire 13.6 (AppHost + ServiceDefaults): local PostgreSQL + pgAdmin, OpenTelemetry, health checks; migrations applied at startup in Development. Ollama will be added with the AI features.
 - [x] Sync service with deduplication (`SyncService` in Application, EF Core repositories + `UnitOfWork` in Infrastructure), unit + end-to-end tests
 - [x] `POST /api/sync?days=90` endpoint (`SyncController`), counts only in the response
-- [ ] **Next:** Categorisation chain
+- [x] Categorisation chain, levels 1–3 (aggregator → MCC → user rules) in `Application/Categorisation`, run after each sync; default categories and MCC mappings seeded by the `SeedReferenceData` migration
+- [ ] **Next:** user corrections (`PUT /api/transactions/{id}/category`: sets a `User` category and creates a rule), then ML.NET (level 4) and the AI model (level 5)
 - [ ] Categorisation chain
 - [ ] `PrivacyFilter`, `TransparencyLogger`, `BudgetFunctions`, `AssistantService`
 - [ ] Tink sandbox provider

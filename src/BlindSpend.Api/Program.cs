@@ -1,3 +1,4 @@
+using BlindSpend.Application.Categorisation;
 using BlindSpend.Application.Sync;
 using BlindSpend.Infrastructure;
 
@@ -7,7 +8,9 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 
 builder.Services.AddInfrastructure(builder.Configuration);
-builder.Services.AddScoped<SyncService>(); // use cases (Application layer)
+// Use cases (Application layer).
+builder.Services.AddScoped<SyncService>();
+builder.Services.AddScoped<CategorisationService>();
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();

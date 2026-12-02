@@ -73,13 +73,13 @@ public class CategoryPersistenceTests(PostgresFixture fixture)
         await using (var context = fixture.CreateContext())
         {
             context.Categories.Add(category);
-            context.MccMappings.Add(new MccMapping("5411", category.Id));
+            context.MccMappings.Add(new MccMapping("9401", category.Id));
             await context.SaveChangesAsync();
         }
 
         // Assert
         await using var readContext = fixture.CreateContext();
-        var saved = await readContext.MccMappings.FindAsync("5411");
+        var saved = await readContext.MccMappings.FindAsync("9401");
         Assert.NotNull(saved);
         Assert.Equal(category.Id, saved.CategoryId);
     }
@@ -87,19 +87,19 @@ public class CategoryPersistenceTests(PostgresFixture fixture)
     [Fact]
     public async Task SaveChanges_DuplicateMcc_ThrowsDbUpdateException()
     {
-        // Arrange: this test owns MCC 4111 (no other test uses it).
+        // Arrange: this test owns MCC 9402 (no other test uses it).
         var category = new Category("Transport");
 
         await using (var context = fixture.CreateContext())
         {
             context.Categories.Add(category);
-            context.MccMappings.Add(new MccMapping("4111", category.Id));
+            context.MccMappings.Add(new MccMapping("9402", category.Id));
             await context.SaveChangesAsync();
         }
 
         // Act
         await using var secondContext = fixture.CreateContext();
-        secondContext.MccMappings.Add(new MccMapping("4111", category.Id));
+        secondContext.MccMappings.Add(new MccMapping("9402", category.Id));
         var act = () => secondContext.SaveChangesAsync();
 
         // Assert: one MCC maps to exactly one category.

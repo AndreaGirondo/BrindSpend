@@ -27,6 +27,7 @@ public static class DependencyInjection
         // so a single IUnitOfWork.SaveChangesAsync commits everything atomically.
         services.AddScoped<IAccountRepository, AccountRepository>();
         services.AddScoped<ITransactionRepository, TransactionRepository>();
+        services.AddScoped<ICategorisationDataRepository, CategorisationDataRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         services.TryAddSingleton(TimeProvider.System);

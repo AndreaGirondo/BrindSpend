@@ -108,6 +108,69 @@ namespace BlindSpend.Infrastructure.Persistence.Migrations
                     b.HasIndex("ParentId");
 
                     b.ToTable("Categories");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("0193a000-0000-7000-8000-000000000001"),
+                            Name = "Salary"
+                        },
+                        new
+                        {
+                            Id = new Guid("0193a000-0000-7000-8000-000000000002"),
+                            Name = "Transfers"
+                        },
+                        new
+                        {
+                            Id = new Guid("0193a000-0000-7000-8000-000000000003"),
+                            Name = "Housing"
+                        },
+                        new
+                        {
+                            Id = new Guid("0193a000-0000-7000-8000-000000000004"),
+                            Name = "Groceries"
+                        },
+                        new
+                        {
+                            Id = new Guid("0193a000-0000-7000-8000-000000000005"),
+                            Name = "Restaurants"
+                        },
+                        new
+                        {
+                            Id = new Guid("0193a000-0000-7000-8000-000000000006"),
+                            Name = "Transport"
+                        },
+                        new
+                        {
+                            Id = new Guid("0193a000-0000-7000-8000-000000000007"),
+                            Name = "Fuel",
+                            ParentId = new Guid("0193a000-0000-7000-8000-000000000006")
+                        },
+                        new
+                        {
+                            Id = new Guid("0193a000-0000-7000-8000-000000000008"),
+                            Name = "Subscriptions"
+                        },
+                        new
+                        {
+                            Id = new Guid("0193a000-0000-7000-8000-000000000009"),
+                            Name = "Telecom"
+                        },
+                        new
+                        {
+                            Id = new Guid("0193a000-0000-7000-8000-00000000000a"),
+                            Name = "Utilities"
+                        },
+                        new
+                        {
+                            Id = new Guid("0193a000-0000-7000-8000-00000000000b"),
+                            Name = "Health"
+                        },
+                        new
+                        {
+                            Id = new Guid("0193a000-0000-7000-8000-00000000000c"),
+                            Name = "Shopping"
+                        });
                 });
 
             modelBuilder.Entity("BlindSpend.Domain.Categories.CategoryRule", b =>
@@ -145,6 +208,63 @@ namespace BlindSpend.Infrastructure.Persistence.Migrations
                     b.HasIndex("CategoryId");
 
                     b.ToTable("MccMappings");
+
+                    b.HasData(
+                        new
+                        {
+                            Mcc = "4111",
+                            CategoryId = new Guid("0193a000-0000-7000-8000-000000000006")
+                        },
+                        new
+                        {
+                            Mcc = "4112",
+                            CategoryId = new Guid("0193a000-0000-7000-8000-000000000006")
+                        },
+                        new
+                        {
+                            Mcc = "4814",
+                            CategoryId = new Guid("0193a000-0000-7000-8000-000000000009")
+                        },
+                        new
+                        {
+                            Mcc = "4899",
+                            CategoryId = new Guid("0193a000-0000-7000-8000-000000000008")
+                        },
+                        new
+                        {
+                            Mcc = "4900",
+                            CategoryId = new Guid("0193a000-0000-7000-8000-00000000000a")
+                        },
+                        new
+                        {
+                            Mcc = "5411",
+                            CategoryId = new Guid("0193a000-0000-7000-8000-000000000004")
+                        },
+                        new
+                        {
+                            Mcc = "5462",
+                            CategoryId = new Guid("0193a000-0000-7000-8000-000000000004")
+                        },
+                        new
+                        {
+                            Mcc = "5541",
+                            CategoryId = new Guid("0193a000-0000-7000-8000-000000000007")
+                        },
+                        new
+                        {
+                            Mcc = "5812",
+                            CategoryId = new Guid("0193a000-0000-7000-8000-000000000005")
+                        },
+                        new
+                        {
+                            Mcc = "5814",
+                            CategoryId = new Guid("0193a000-0000-7000-8000-000000000005")
+                        },
+                        new
+                        {
+                            Mcc = "5912",
+                            CategoryId = new Guid("0193a000-0000-7000-8000-00000000000b")
+                        });
                 });
 
             modelBuilder.Entity("BlindSpend.Domain.Transactions.Transaction", b =>

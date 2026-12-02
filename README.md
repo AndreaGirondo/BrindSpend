@@ -76,7 +76,8 @@ Aspire starts PostgreSQL (with pgAdmin) and the API, injects the connection stri
 - [x] Aspire orchestration (PostgreSQL, OpenTelemetry, health checks)
 - [x] Bank sync: deduplication, pending → booked, cancelled pending removed, saved atomically
 - [x] Sync API endpoint: `POST /api/sync?days=90`
-- [ ] Categorisation chain: aggregator → MCC → user rules → ML.NET → AI (last resort)
+- [x] Categorisation chain, first three levels: aggregator → MCC → user rules (run after each sync)
+- [ ] Categorisation chain, last levels: ML.NET → AI model (last resort, merchant name only)
 - [ ] Privacy filter, transparency log and AI assistant
 - [ ] Tink sandbox provider
 - [ ] React front end

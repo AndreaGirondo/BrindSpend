@@ -1,4 +1,5 @@
 using BlindSpend.Domain.Categories;
+using BlindSpend.Infrastructure.Persistence.Seed;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -15,5 +16,7 @@ public class CategoryConfiguration : IEntityTypeConfiguration<Category>
 
         // A parent cannot be deleted while it still has sub-categories.
         builder.HasOne<Category>().WithMany().HasForeignKey(c => c.ParentId).OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasData(ReferenceData.Categories);
     }
 }
