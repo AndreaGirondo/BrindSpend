@@ -12,6 +12,7 @@ public class CategoryRuleConfiguration : IEntityTypeConfiguration<CategoryRule>
         builder.Property(r => r.Id).ValueGeneratedNever();
 
         builder.Property(r => r.Pattern).HasMaxLength(100);
+        builder.HasIndex(r => r.Pattern).IsUnique(); // one rule per pattern: a correction updates it
 
         builder.HasOne<Category>().WithMany().HasForeignKey(r => r.CategoryId).OnDelete(DeleteBehavior.Cascade);
     }

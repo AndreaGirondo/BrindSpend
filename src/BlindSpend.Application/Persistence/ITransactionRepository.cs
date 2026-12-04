@@ -9,6 +9,8 @@ public interface ITransactionRepository
     Task<IReadOnlyList<Transaction>> GetByAccountAsync(
         Guid accountId, DateOnly from, DateOnly to, CancellationToken cancellationToken);
 
+    Task<Transaction?> GetByIdAsync(Guid id, CancellationToken cancellationToken);
+
     // Transactions no level of the categorisation chain has handled yet (CategorySource is null).
     Task<IReadOnlyList<Transaction>> GetUncategorisedAsync(CancellationToken cancellationToken);
 

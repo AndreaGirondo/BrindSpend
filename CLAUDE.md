@@ -129,8 +129,8 @@ dotnet ef migrations add <Name> --project src/BlindSpend.Infrastructure --output
 - [x] Sync service with deduplication (`SyncService` in Application, EF Core repositories + `UnitOfWork` in Infrastructure), unit + end-to-end tests
 - [x] `POST /api/sync?days=90` endpoint (`SyncController`), counts only in the response
 - [x] Categorisation chain, levels 1–3 (aggregator → MCC → user rules) in `Application/Categorisation`, run after each sync; default categories and MCC mappings seeded by the `SeedReferenceData` migration
-- [ ] **Next:** user corrections (`PUT /api/transactions/{id}/category`: sets a `User` category and creates a rule), then ML.NET (level 4) and the AI model (level 5)
-- [ ] Categorisation chain
+- [x] User corrections: `PUT /api/transactions/{id}/category` (`CategoryCorrectionService`) sets a final `User` category, creates or updates a rule from the label (`RulePattern`, unique per pattern), then re-runs the chain
+- [ ] **Next:** ML.NET (categorisation level 4), then the AI model (level 5)
 - [ ] `PrivacyFilter`, `TransparencyLogger`, `BudgetFunctions`, `AssistantService`
 - [ ] Tink sandbox provider
 - [ ] React front end

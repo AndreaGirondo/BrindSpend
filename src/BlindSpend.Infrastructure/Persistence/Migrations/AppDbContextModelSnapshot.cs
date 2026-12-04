@@ -190,6 +190,9 @@ namespace BlindSpend.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CategoryId");
 
+                    b.HasIndex("Pattern")
+                        .IsUnique();
+
                     b.ToTable("CategoryRules");
                 });
 

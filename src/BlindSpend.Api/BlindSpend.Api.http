@@ -11,3 +11,13 @@ Accept: application/json
 ### Out of range: returns 400 with a validation problem
 POST {{BlindSpend.Api_HostAddress}}/api/sync?days=0
 Accept: application/json
+
+### Correct a transaction's category (replace the id with one from pgAdmin)
+# The category becomes final, a rule is created, similar transactions are categorised.
+# 0193a000-0000-7000-8000-000000000004 is the seeded "Groceries" category.
+PUT {{BlindSpend.Api_HostAddress}}/api/transactions/00000000-0000-0000-0000-000000000000/category
+Content-Type: application/json
+
+{
+  "categoryId": "0193a000-0000-7000-8000-000000000004"
+}

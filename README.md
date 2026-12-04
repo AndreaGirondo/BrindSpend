@@ -77,6 +77,7 @@ Aspire starts PostgreSQL (with pgAdmin) and the API, injects the connection stri
 - [x] Bank sync: deduplication, pending → booked, cancelled pending removed, saved atomically
 - [x] Sync API endpoint: `POST /api/sync?days=90`
 - [x] Categorisation chain, first three levels: aggregator → MCC → user rules (run after each sync)
+- [x] User corrections: the category becomes final and a rule is learnt, so the same merchant is recognised next time
 - [ ] Categorisation chain, last levels: ML.NET → AI model (last resort, merchant name only)
 - [ ] Privacy filter, transparency log and AI assistant
 - [ ] Tink sandbox provider

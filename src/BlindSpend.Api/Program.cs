@@ -11,6 +11,7 @@ builder.Services.AddInfrastructure(builder.Configuration);
 // Use cases (Application layer).
 builder.Services.AddScoped<SyncService>();
 builder.Services.AddScoped<CategorisationService>();
+builder.Services.AddScoped<CategoryCorrectionService>();
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();

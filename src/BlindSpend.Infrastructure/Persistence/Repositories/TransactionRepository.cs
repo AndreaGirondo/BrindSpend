@@ -13,6 +13,9 @@ public class TransactionRepository(AppDbContext context) : ITransactionRepositor
             .OrderBy(t => t.BookingDate)
             .ToListAsync(cancellationToken);
 
+    public Task<Transaction?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
+        context.Transactions.FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
+
     public async Task<IReadOnlyList<Transaction>> GetUncategorisedAsync(CancellationToken cancellationToken) =>
         await context.Transactions
             .Where(t => t.CategorySource == null)

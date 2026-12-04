@@ -21,6 +21,17 @@ public class CategoryRule
         CategoryId = categoryId;
     }
 
+    // The user changed their mind: the same pattern now points to another category.
+    public void ChangeCategory(Guid categoryId)
+    {
+        if (categoryId == Guid.Empty)
+        {
+            throw new ArgumentException("Category id is required.", nameof(categoryId));
+        }
+
+        CategoryId = categoryId;
+    }
+
     // Case-insensitive "contains". rawLabel is sensitive: never log it here.
     public bool Matches(string rawLabel)
     {

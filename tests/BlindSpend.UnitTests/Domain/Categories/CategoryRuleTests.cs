@@ -117,4 +117,36 @@ public class CategoryRuleTests
         // Assert
         Assert.Equal("rawLabel", exception.ParamName);
     }
+
+    // ---- ChangeCategory ----
+
+    [Fact]
+    public void ChangeCategory_ValidCategory_UpdatesCategoryAndKeepsPattern()
+    {
+        // Arrange
+        var rule = new CategoryRule("CARREFOUR", ValidCategoryId);
+        var newCategoryId = Guid.CreateVersion7();
+
+        // Act
+        rule.ChangeCategory(newCategoryId);
+
+        // Assert
+        Assert.Equal(newCategoryId, rule.CategoryId);
+        Assert.Equal("CARREFOUR", rule.Pattern);
+    }
+
+    [Fact]
+    public void ChangeCategory_EmptyCategoryId_ThrowsAndKeepsCategory()
+    {
+        // Arrange
+        var rule = new CategoryRule("CARREFOUR", ValidCategoryId);
+        var act = () => rule.ChangeCategory(Guid.Empty);
+
+        // Act
+        var exception = Assert.Throws<ArgumentException>(act);
+
+        // Assert
+        Assert.Equal("categoryId", exception.ParamName);
+        Assert.Equal(ValidCategoryId, rule.CategoryId);
+    }
 }
