@@ -30,6 +30,9 @@ public class CategoryCorrectionServiceTests
             .Setup(r => r.GetUncategorisedAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(() => _transactions.Where(t => t.CategorySource is null).ToList())
             .Callback(() => _calls.Add("categorise"));
+        _transactionRepository
+            .Setup(r => r.GetTrainingSetAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
 
         Guid[] known = [Groceries.Id, Restaurants.Id, Housing.Id, Banking.Id];
         _categoryRepository
@@ -59,7 +62,7 @@ public class CategoryCorrectionServiceTests
             _categoryRepository.Object,
             _ruleRepository.Object,
             _unitOfWork.Object,
-            new CategorisationService(_transactionRepository.Object, _categorisationData.Object, _unitOfWork.Object));
+            new CategorisationService(_transactionRepository.Object, _categorisationData.Object, new Mock<ICategoryClassifier>().Object, _unitOfWork.Object));
 
     private Transaction Stored(string rawLabel = "CB SQ *MARCHE BIO 20/11")
     {

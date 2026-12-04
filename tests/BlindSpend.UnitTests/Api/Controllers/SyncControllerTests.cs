@@ -48,6 +48,9 @@ public class SyncControllerTests
         transactions
             .Setup(r => r.GetUncategorisedAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(() => _uncategorised);
+        transactions
+            .Setup(r => r.GetTrainingSetAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
 
         var categorisationData = new Mock<ICategorisationDataRepository>();
         categorisationData
@@ -57,7 +60,7 @@ public class SyncControllerTests
         var syncService = new SyncService(
             _provider.Object, new Mock<IAccountRepository>().Object, transactions.Object, _unitOfWork.Object);
         var categorisationService = new CategorisationService(
-            transactions.Object, categorisationData.Object, _unitOfWork.Object);
+            transactions.Object, categorisationData.Object, new Mock<ICategoryClassifier>().Object, _unitOfWork.Object);
         var now = new DateTimeOffset(Today.ToDateTime(new TimeOnly(10, 0)), TimeSpan.Zero);
 
         return new SyncController(syncService, categorisationService, new FixedTimeProvider(now));

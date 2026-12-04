@@ -1,4 +1,6 @@
 using BlindSpend.Application.BankData;
+using BlindSpend.Application.Categorisation;
+using BlindSpend.Infrastructure.Categorisation;
 using BlindSpend.Application.Persistence;
 using BlindSpend.Infrastructure.BankData.Fake;
 using BlindSpend.Infrastructure.Persistence;
@@ -31,6 +33,9 @@ public static class DependencyInjection
         services.AddScoped<ICategoryRuleRepository, CategoryRuleRepository>();
         services.AddScoped<ICategorisationDataRepository, CategorisationDataRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+        // One model for the whole app: trained on each categorisation run, used by every request.
+        services.AddSingleton<ICategoryClassifier, MlCategoryClassifier>();
 
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<IBankDataProvider, FakeDataProvider>();

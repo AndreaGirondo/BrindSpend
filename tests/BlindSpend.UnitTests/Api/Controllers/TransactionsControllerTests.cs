@@ -41,7 +41,7 @@ public class TransactionsControllerTests
             categories.Object,
             new Mock<ICategoryRuleRepository>().Object,
             unitOfWork.Object,
-            new CategorisationService(transactions.Object, categorisationData.Object, unitOfWork.Object));
+            new CategorisationService(transactions.Object, categorisationData.Object, new Mock<ICategoryClassifier>().Object, unitOfWork.Object));
 
         return new TransactionsController(correction);
     }

@@ -78,7 +78,8 @@ Aspire starts PostgreSQL (with pgAdmin) and the API, injects the connection stri
 - [x] Sync API endpoint: `POST /api/sync?days=90`
 - [x] Categorisation chain, first three levels: aggregator → MCC → user rules (run after each sync)
 - [x] User corrections: the category becomes final and a rule is learnt, so the same merchant is recognised next time
-- [ ] Categorisation chain, last levels: ML.NET → AI model (last resort, merchant name only)
+- [x] Categorisation level 4: local ML.NET classifier, trained on the user's own trusted categories, used only above 70 % confidence
+- [ ] Categorisation level 5: AI model (last resort, merchant name only)
 - [ ] Privacy filter, transparency log and AI assistant
 - [ ] Tink sandbox provider
 - [ ] React front end

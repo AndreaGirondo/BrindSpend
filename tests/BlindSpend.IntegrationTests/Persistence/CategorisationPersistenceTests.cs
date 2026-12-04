@@ -97,4 +97,49 @@ public class CategorisationPersistenceTests(PostgresFixture fixture)
         var ids = found.Where(t => t.AccountId == account.Id).Select(t => t.Id).ToList();
         Assert.Equal([uncategorised.Id], ids);
     }
+
+    // ---- TransactionRepository.GetTrainingSetAsync ----
+
+    [Fact]
+    public async Task GetTrainingSetAsync_MixedSources_ReturnsOnlyTrustedCategories()
+    {
+        // Arrange: one transaction per source, plus an uncategorised one.
+        var account = TestData.Account();
+        var bySource = new Dictionary<CategorySource, Guid>();
+        await using (var context = fixture.CreateContext())
+        {
+            context.Accounts.Add(account);
+            context.Transactions.Add(TestData.Transaction(account.Id)); // uncategorised
+            foreach (var source in Enum.GetValues<CategorySource>())
+            {
+                var transaction = TestData.Transaction(account.Id);
+                if (source == CategorySource.User)
+                {
+                    transaction.SetUserCategory(ReferenceData.CategoryIds.Groceries);
+                }
+                else
+                {
+                    transaction.AssignCategory(ReferenceData.CategoryIds.Groceries, source);
+                }
+
+                context.Transactions.Add(transaction);
+                bySource[source] = transaction.Id;
+            }
+
+            await context.SaveChangesAsync();
+        }
+
+        await using var readContext = fixture.CreateContext();
+
+        // Act
+        var trainingSet = await new TransactionRepository(readContext).GetTrainingSetAsync(CancellationToken.None);
+
+        // Assert: never ML or AI guesses, so the model does not learn from itself.
+        var ids = trainingSet.Where(t => t.AccountId == account.Id).Select(t => t.Id).ToHashSet();
+        Assert.Equal(4, ids.Count);
+        Assert.Contains(bySource[CategorySource.Provider], ids);
+        Assert.Contains(bySource[CategorySource.Mcc], ids);
+        Assert.Contains(bySource[CategorySource.Rule], ids);
+        Assert.Contains(bySource[CategorySource.User], ids);
+    }
 }

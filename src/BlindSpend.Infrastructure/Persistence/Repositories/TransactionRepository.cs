@@ -1,4 +1,5 @@
 using BlindSpend.Application.Persistence;
+using BlindSpend.Domain.Categories;
 using BlindSpend.Domain.Transactions;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,6 +21,15 @@ public class TransactionRepository(AppDbContext context) : ITransactionRepositor
         await context.Transactions
             .Where(t => t.CategorySource == null)
             .OrderBy(t => t.BookingDate)
+            .ToListAsync(cancellationToken);
+
+    // Read-only: the classifier never changes these transactions.
+    public async Task<IReadOnlyList<Transaction>> GetTrainingSetAsync(CancellationToken cancellationToken) =>
+        await context.Transactions
+            .AsNoTracking()
+            .Where(t => t.CategoryId != null
+                && t.CategorySource != CategorySource.ML
+                && t.CategorySource != CategorySource.AI)
             .ToListAsync(cancellationToken);
 
     // Tracked only: saved by IUnitOfWork.

@@ -14,6 +14,10 @@ public interface ITransactionRepository
     // Transactions no level of the categorisation chain has handled yet (CategorySource is null).
     Task<IReadOnlyList<Transaction>> GetUncategorisedAsync(CancellationToken cancellationToken);
 
+    // Training data for the ML.NET classifier: categorised by the aggregator, the MCC, a rule or the user.
+    // Never ML or AI categories, so the model does not learn from its own guesses.
+    Task<IReadOnlyList<Transaction>> GetTrainingSetAsync(CancellationToken cancellationToken);
+
     void Add(Transaction transaction);
 
     void Remove(Transaction transaction);

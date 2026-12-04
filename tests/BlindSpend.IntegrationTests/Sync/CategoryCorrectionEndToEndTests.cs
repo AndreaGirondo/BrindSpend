@@ -32,7 +32,7 @@ public class CategoryCorrectionEndToEndTests(PostgresFixture fixture)
     }
 
     private static CategorisationService Categorisation(AppDbContext context) =>
-        new(new TransactionRepository(context), new CategorisationDataRepository(context), new UnitOfWork(context));
+        new(new TransactionRepository(context), new CategorisationDataRepository(context), new NeverPredictingClassifier(), new UnitOfWork(context));
 
     private async Task<CategoryCorrectionResult> CorrectAsync(Guid transactionId, Guid categoryId)
     {

@@ -130,7 +130,9 @@ dotnet ef migrations add <Name> --project src/BlindSpend.Infrastructure --output
 - [x] `POST /api/sync?days=90` endpoint (`SyncController`), counts only in the response
 - [x] Categorisation chain, levels 1–3 (aggregator → MCC → user rules) in `Application/Categorisation`, run after each sync; default categories and MCC mappings seeded by the `SeedReferenceData` migration
 - [x] User corrections: `PUT /api/transactions/{id}/category` (`CategoryCorrectionService`) sets a final `User` category, creates or updates a rule from the label (`RulePattern`, unique per pattern), then re-runs the chain
-- [ ] **Next:** ML.NET (categorisation level 4), then the AI model (level 5)
+- [x] ML.NET, categorisation level 4: `MlStep` + `ICategoryClassifier` (Application), `MlCategoryClassifier` (Infrastructure, singleton, retrained on each run from Provider/Mcc/Rule/User categories, never ML/AI); a prediction is used only from 70 % confidence
+- [ ] **Next:** the AI model, level 5 (Ollama via `IChatClient`, merchant name only, through `PrivacyFilter`) — then `TransparencyLogger`, `BudgetFunctions`, `AssistantService`
+- [ ] Known limitation: a new rule does not re-categorise transactions already categorised by ML (only uncategorised ones are re-run)
 - [ ] `PrivacyFilter`, `TransparencyLogger`, `BudgetFunctions`, `AssistantService`
 - [ ] Tink sandbox provider
 - [ ] React front end
