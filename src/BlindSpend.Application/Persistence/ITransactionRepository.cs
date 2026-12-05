@@ -11,6 +11,9 @@ public interface ITransactionRepository
 
     Task<Transaction?> GetByIdAsync(Guid id, CancellationToken cancellationToken);
 
+    // All accounts, booked between from and to (both inclusive), newest first. Read-only.
+    Task<IReadOnlyList<Transaction>> GetByPeriodAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken);
+
     // Transactions no level of the categorisation chain has handled yet (CategorySource is null).
     Task<IReadOnlyList<Transaction>> GetUncategorisedAsync(CancellationToken cancellationToken);
 

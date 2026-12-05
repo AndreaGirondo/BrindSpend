@@ -5,6 +5,7 @@ using BlindSpend.Application.Persistence;
 using BlindSpend.Domain.Categories;
 using BlindSpend.Domain.Transactions;
 using BlindSpend.UnitTests.Application.Categorisation;
+using BlindSpend.UnitTests.TestDoubles;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 
@@ -24,6 +25,11 @@ public class TransactionsControllerTests
         transactions
             .Setup(r => r.GetUncategorisedAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
+        transactions
+            .Setup(r => r.GetByPeriodAsync(It.IsAny<DateOnly>(), It.IsAny<DateOnly>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((DateOnly from, DateOnly to, CancellationToken _) =>
+                _transactions.Where(t => t.BookingDate >= from && t.BookingDate <= to).ToList());
+        _periodQuery = transactions;
 
         var categories = new Mock<ICategoryRepository>();
         categories
@@ -43,8 +49,86 @@ public class TransactionsControllerTests
             unitOfWork.Object,
             new CategorisationService(transactions.Object, categorisationData.Object, new Mock<ICategoryClassifier>().Object, new Mock<IAiCategorySuggester>().Object, unitOfWork.Object));
 
-        return new TransactionsController(correction);
+        return new TransactionsController(
+            correction, transactions.Object, categorisationData.Object, new FixedTimeProvider(Now));
     }
+
+    private static readonly DateTimeOffset Now = new(2026, 11, 29, 10, 0, 0, TimeSpan.Zero);
+    private Mock<ITransactionRepository>? _periodQuery;
+
+    // ---- GET /api/transactions ----
+
+    [Fact]
+    public async Task GetByMonth_NoMonth_ReturnsTheCurrentMonthWithCategoryNames()
+    {
+        // Arrange: the shared builder books on 2026-11-20, inside the "current" month.
+        var transaction = CategorisationTestData.Transaction("CB SQ *MARCHE BIO 20/11", merchant: "Marche Bio");
+        transaction.AssignCategory(CategorisationTestData.Groceries.Id, CategorySource.AI);
+        _transactions.Add(transaction);
+        var controller = CreateController();
+
+        // Act
+        var response = await controller.GetByMonth(month: null, CancellationToken.None);
+
+        // Assert
+        var ok = Assert.IsType<OkObjectResult>(response.Result);
+        var dto = Assert.Single(Assert.IsAssignableFrom<IReadOnlyList<TransactionDto>>(ok.Value));
+        Assert.Equal(transaction.Id, dto.Id);
+        Assert.Equal("Groceries", dto.CategoryName);
+        Assert.Equal("AI", dto.CategorySource);
+        Assert.Equal("Booked", dto.Status);
+        _periodQuery!.Verify(r => r.GetByPeriodAsync(
+            new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30), It.IsAny<CancellationToken>()));
+    }
+
+    [Fact]
+    public async Task GetByMonth_GivenMonth_QueriesThatMonth()
+    {
+        // Arrange
+        var controller = CreateController();
+
+        // Act
+        await controller.GetByMonth("2026-02", CancellationToken.None);
+
+        // Assert
+        _periodQuery!.Verify(r => r.GetByPeriodAsync(
+            new DateOnly(2026, 2, 1), new DateOnly(2026, 2, 28), It.IsAny<CancellationToken>()));
+    }
+
+    [Theory]
+    [InlineData("November")]
+    [InlineData("2026-13")]
+    public async Task GetByMonth_InvalidMonth_ReturnsBadRequestOnMonth(string month)
+    {
+        // Arrange
+        var controller = CreateController();
+
+        // Act
+        var response = await controller.GetByMonth(month, CancellationToken.None);
+
+        // Assert
+        var badRequest = Assert.IsType<BadRequestObjectResult>(response.Result);
+        Assert.Contains("month", Assert.IsType<ValidationProblemDetails>(badRequest.Value).Errors.Keys);
+    }
+
+    [Fact]
+    public async Task GetByMonth_Uncategorised_HasNoCategoryNameOrSource()
+    {
+        // Arrange
+        _transactions.Add(CategorisationTestData.Transaction());
+        var controller = CreateController();
+
+        // Act
+        var response = await controller.GetByMonth("2026-11", CancellationToken.None);
+
+        // Assert
+        var dto = Assert.Single(Assert.IsAssignableFrom<IReadOnlyList<TransactionDto>>(Assert.IsType<OkObjectResult>(response.Result).Value));
+        Assert.Null(dto.CategoryId);
+        Assert.Null(dto.CategoryName);
+        Assert.Null(dto.CategorySource);
+    }
+
+    // ---- PUT /api/transactions/{id}/category ----
 
     [Fact]
     public async Task SetCategory_ValidCorrection_ReturnsOkWithRuleCreated()

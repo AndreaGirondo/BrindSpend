@@ -1,5 +1,5 @@
 using System.ComponentModel;
-using System.Globalization;
+using BlindSpend.Application.Common;
 using BlindSpend.Application.Persistence;
 using BlindSpend.Domain.Categories;
 using Microsoft.Extensions.AI;
@@ -36,7 +36,7 @@ public class BudgetFunctions(ICategorisationDataRepository categorisationData, I
 
     private async Task<BudgetResult> GetSpendingAsync(string? categoryName, string? period, CancellationToken cancellationToken)
     {
-        if (!TryParseMonth(period, out var from, out var to))
+        if (!MonthPeriod.TryParse(period, out var month))
         {
             return new FunctionError("Period must be a month formatted yyyy-MM.");
         }
@@ -49,18 +49,19 @@ public class BudgetFunctions(ICategorisationDataRepository categorisationData, I
             return new FunctionError("Unknown category. Use one of the user's category names.");
         }
 
-        var total = await queries.GetSpendingAsync(WithSubCategories(category, categories), from, to, cancellationToken);
-        return new SpendingResult(category.Name, period!, total);
+        var total = await queries.GetSpendingAsync(
+            WithSubCategories(category, categories), month.From, month.To, cancellationToken);
+        return new SpendingResult(category.Name, month.ToString(), total);
     }
 
     private async Task<BudgetResult> GetMonthlyMarginAsync(string? period, CancellationToken cancellationToken)
     {
-        if (!TryParseMonth(period, out var from, out var to))
+        if (!MonthPeriod.TryParse(period, out var month))
         {
             return new FunctionError("Period must be a month formatted yyyy-MM.");
         }
 
-        return new MarginResult(period!, await queries.GetNetAmountAsync(from, to, cancellationToken));
+        return new MarginResult(month.ToString(), await queries.GetNetAmountAsync(month.From, month.To, cancellationToken));
     }
 
     // "Transport" includes its sub-category "Fuel", at any depth.
@@ -73,17 +74,5 @@ public class BudgetFunctions(ICategorisationDataRepository categorisationData, I
         }
 
         return ids;
-    }
-
-    private static bool TryParseMonth(string? period, out DateOnly from, out DateOnly to)
-    {
-        if (DateOnly.TryParseExact(period?.Trim(), "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out from))
-        {
-            to = from.AddMonths(1).AddDays(-1);
-            return true;
-        }
-
-        to = default;
-        return false;
     }
 }

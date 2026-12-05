@@ -33,6 +33,7 @@ src/BlindSpend.Infrastructure  EF Core, bank providers, AI clients
 src/BlindSpend.Api             ASP.NET Core controllers, dependency injection
 src/BlindSpend.AppHost         Aspire: runs PostgreSQL + API locally, dashboard with logs and traces
 src/BlindSpend.ServiceDefaults Aspire: OpenTelemetry, health checks, resilience
+src/BlindSpend.Web            React + TypeScript (Vite), API types generated from OpenAPI
 tests/BlindSpend.UnitTests     xUnit tests
 tests/BlindSpend.IntegrationTests  xUnit + Testcontainers on a real PostgreSQL
 ```
@@ -44,7 +45,7 @@ C4 diagrams, data model and sequence diagrams: [`docs/architecture`](docs/archit
 - **Back end:** C# / .NET 10, ASP.NET Core Web API, Entity Framework Core, PostgreSQL
 - **AI:** Microsoft.Extensions.AI (`IChatClient`) — Ollama locally, an Azure-hosted model in production; ML.NET for local categorisation
 - **Bank data:** Tink sandbox (PSD2), behind `IBankDataProvider`, plus a fake provider for demos
-- **Front end:** React + TypeScript *(planned)*
+- **Front end:** React + TypeScript (Vite), typed API client generated from the OpenAPI document (`openapi-typescript`, `openapi-fetch`), Vitest + Testing Library
 - **Tests & CI:** xUnit, GitHub Actions (format check, build with warnings as errors, tests)
 - **Orchestration & observability:** Aspire (local PostgreSQL, OpenTelemetry dashboard)
 - **Cloud:** local-first and Azure-ready — Azure Container Apps *(planned)*
@@ -56,6 +57,7 @@ Requires the .NET SDK version pinned in [`global.json`](global.json) and Docker.
 ```powershell
 dotnet build
 dotnet test        # integration tests start a throwaway PostgreSQL container: Docker must be running
+cd src/BlindSpend.Web && npm ci && npm test   # front-end tests
 ```
 
 To run the whole app locally (Docker must be running):
@@ -64,7 +66,7 @@ To run the whole app locally (Docker must be running):
 dotnet run --project src/BlindSpend.AppHost
 ```
 
-Aspire starts PostgreSQL (with pgAdmin), Ollama with the `llama3.2` model (downloaded on the first run, about 2 GB) and the API, injects the connection strings, applies the migrations in Development, and prints the URL of its dashboard (logs, traces, metrics, health). Without a model, the app still runs: AI categorisation is skipped and the assistant answers 503.
+Aspire starts PostgreSQL (with pgAdmin), Ollama with the `llama3.2` model (first run: about 9 GB for the Ollama image and 2 GB for the model), the API and the React app, injects the connection strings, applies the migrations in Development, and prints the URL of its dashboard (logs, traces, metrics, health). Without a model, the app still runs: AI categorisation is skipped and the assistant answers 503.
 
 ## Status
 
@@ -82,5 +84,5 @@ Aspire starts PostgreSQL (with pgAdmin), Ollama with the `llama3.2` model (downl
 - [x] Categorisation level 5: AI model (last resort, merchant name only)
 - [x] Privacy filter, transparency log and AI assistant (`POST /api/questions`, `GET /api/transparency-log`), with tests for every privacy rule
 - [ ] Tink sandbox provider
-- [ ] React front end
+- [x] React front end: spending dashboard, transactions with one-click corrections, AI assistant showing what the AI received, transparency log
 - [ ] Azure deployment

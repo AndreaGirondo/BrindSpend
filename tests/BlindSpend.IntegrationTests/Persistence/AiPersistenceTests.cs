@@ -1,3 +1,4 @@
+using BlindSpend.Application.Persistence;
 using BlindSpend.Domain.AiExchanges;
 using BlindSpend.Domain.Categories;
 using BlindSpend.Infrastructure.Persistence;
@@ -68,6 +69,65 @@ public class AiPersistenceTests(PostgresFixture fixture)
 
         // Assert: exact and positive.
         Assert.Equal(111.90m, spending);
+    }
+
+    [Fact]
+    public async Task GetSpendingByCategoryAsync_Month_GroupsExpensesPerCategory()
+    {
+        // Arrange: a far-future month nobody else uses, two dedicated categories.
+        var food = new Category("Food-" + TestData.UniqueId()[..8]);
+        var travel = new Category("Travel-" + TestData.UniqueId()[..8]);
+        var account = TestData.Account();
+        var day = new DateOnly(2098, 5, 10);
+        await using (var context = fixture.CreateContext())
+        {
+            context.Categories.AddRange(food, travel);
+            context.Accounts.Add(account);
+            context.Transactions.AddRange(
+                Categorised(account.Id, -10.00m, day, food.Id),
+                Categorised(account.Id, -15.50m, day, food.Id),
+                Categorised(account.Id, -200.00m, day, travel.Id),
+                Categorised(account.Id, 50.00m, day, travel.Id),            // income ignored
+                TestData.Transaction(account.Id, amount: -7.25m, bookingDate: day)); // uncategorised
+            await context.SaveChangesAsync();
+        }
+
+        await using var readContext = fixture.CreateContext();
+
+        // Act
+        var lines = await new BudgetQueries(readContext).GetSpendingByCategoryAsync(
+            new DateOnly(2098, 5, 1), new DateOnly(2098, 5, 31), CancellationToken.None);
+
+        // Assert: biggest first, uncategorised spending reported with a null category.
+        Assert.Equal(
+            [new(travel.Id, 200.00m), new(food.Id, 25.50m), new(null, 7.25m)],
+            lines);
+    }
+
+    [Fact]
+    public async Task GetByPeriodAsync_Month_ReturnsAllAccountsNewestFirst()
+    {
+        // Arrange
+        var first = TestData.Account();
+        var second = TestData.Account();
+        await using (var context = fixture.CreateContext())
+        {
+            context.Accounts.AddRange(first, second);
+            context.Transactions.AddRange(
+                TestData.Transaction(first.Id, externalId: "early", bookingDate: new DateOnly(2097, 3, 2)),
+                TestData.Transaction(second.Id, externalId: "late", bookingDate: new DateOnly(2097, 3, 28)),
+                TestData.Transaction(first.Id, externalId: "outside", bookingDate: new DateOnly(2097, 4, 1)));
+            await context.SaveChangesAsync();
+        }
+
+        await using var readContext = fixture.CreateContext();
+
+        // Act
+        var found = await new TransactionRepository(readContext).GetByPeriodAsync(
+            new DateOnly(2097, 3, 1), new DateOnly(2097, 3, 31), CancellationToken.None);
+
+        // Assert
+        Assert.Equal(["late", "early"], found.Select(t => t.ExternalId));
     }
 
     [Fact]

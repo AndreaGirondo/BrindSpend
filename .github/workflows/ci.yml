@@ -21,5 +21,29 @@ jobs:
           global-json-file: global.json
       - run: dotnet restore
       - run: dotnet build --no-restore --configuration Release -warnaserror # Treat warnings as errors
+      # The build regenerates the OpenAPI document: it must match the committed one used by the web app.
+      - name: Check the OpenAPI document is up to date
+        run: git diff --exit-code -- src/BlindSpend.Web/openapi
       - run: dotnet test --no-build --configuration Release
       - run: dotnet format --verify-no-changes  # Check code formatting
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/BlindSpend.Web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/BlindSpend.Web/package-lock.json
+      - run: npm ci
+      # TypeScript types are generated from the OpenAPI document: they must match the committed ones.
+      - name: Check the API types are up to date
+        run: npm run generate:api && git diff --exit-code -- src/api/schema.ts
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build

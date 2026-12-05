@@ -7,6 +7,10 @@ public interface IBudgetQueries
     Task<decimal> GetSpendingAsync(
         IReadOnlyCollection<Guid> categoryIds, DateOnly from, DateOnly to, CancellationToken cancellationToken);
 
+    // Spending per category between from and to, both inclusive. Only categories with expenses.
+    Task<IReadOnlyList<CategorySpending>> GetSpendingByCategoryAsync(
+        DateOnly from, DateOnly to, CancellationToken cancellationToken);
+
     // Income minus expenses between from and to, both inclusive.
     Task<decimal> GetNetAmountAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken);
 }

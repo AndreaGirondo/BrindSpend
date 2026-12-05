@@ -1,5 +1,6 @@
-// Local orchestration: starts PostgreSQL and Ollama in Docker, then the API, wires the connection
-// strings, and opens the Aspire dashboard (logs, traces, metrics). Later deployed to Azure with azd.
+// Local orchestration: starts PostgreSQL and Ollama in Docker, then the API and the React app,
+// wires the connection strings, and opens the Aspire dashboard (logs, traces, metrics).
+// Later deployed to Azure with azd.
 var builder = DistributedApplication.CreateBuilder(args);
 
 var postgres = builder.AddPostgres("postgres")
@@ -15,9 +16,17 @@ var ollama = builder.AddOllama("ollama")
 var chatModel = ollama.AddModel("chat", "llama3.2"); // "ConnectionStrings:chat"
 
 // The API does not wait for the model: until it is ready, AI features answer "unavailable".
-builder.AddProject<Projects.BlindSpend_Api>("api")
+var api = builder.AddProject<Projects.BlindSpend_Api>("api")
     .WithReference(database)
     .WaitFor(database)
     .WithReference(chatModel);
+
+// React app (Vite dev server). npm install runs first; the API address reaches vite.config.ts
+// as services__api__https__0, used by its /api proxy.
+builder.AddViteApp("web", "../BlindSpend.Web")
+    .WithNpm()
+    .WithReference(api)
+    .WaitFor(api)
+    .WithExternalHttpEndpoints();
 
 builder.Build().Run();

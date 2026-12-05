@@ -18,6 +18,19 @@ public class BudgetQueries(AppDbContext context) : IBudgetQueries
         return -expenses; // expenses are negative amounts: spending is reported as a positive number
     }
 
+    public async Task<IReadOnlyList<CategorySpending>> GetSpendingByCategoryAsync(
+        DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        var rows = await context.Transactions
+            .Where(t => t.BookingDate >= from && t.BookingDate <= to && t.Amount < 0)
+            .GroupBy(t => t.CategoryId)
+            .Select(g => new { CategoryId = g.Key, Total = -g.Sum(t => t.Amount) })
+            .OrderByDescending(r => r.Total)
+            .ToListAsync(cancellationToken);
+
+        return rows.Select(r => new CategorySpending(r.CategoryId, r.Total)).ToList();
+    }
+
     public Task<decimal> GetNetAmountAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken) =>
         context.Transactions
             .Where(t => t.BookingDate >= from && t.BookingDate <= to)
