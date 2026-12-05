@@ -23,8 +23,9 @@ internal static class CategorisationTestData
     public static Transaction Transaction(
         string rawLabel = "CB SOMEWHERE 20/11",
         string? mcc = null,
-        string? providerCategory = null) =>
+        string? providerCategory = null,
+        string? merchant = null) =>
         new(
             Guid.CreateVersion7(), "Fake", Guid.NewGuid().ToString("N"), -42.50m, "EUR",
-            new DateOnly(2026, 11, 20), null, rawLabel, null, mcc, providerCategory, TransactionStatus.Booked);
+            new DateOnly(2026, 11, 20), null, rawLabel, merchant, mcc, providerCategory, TransactionStatus.Booked);
 }

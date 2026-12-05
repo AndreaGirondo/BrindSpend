@@ -1,14 +1,17 @@
 using BlindSpend.Application.BankData;
 using BlindSpend.Application.Categorisation;
-using BlindSpend.Infrastructure.Categorisation;
 using BlindSpend.Application.Persistence;
+using BlindSpend.Infrastructure.Ai;
 using BlindSpend.Infrastructure.BankData.Fake;
+using BlindSpend.Infrastructure.Categorisation;
 using BlindSpend.Infrastructure.Persistence;
 using BlindSpend.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using OllamaSharp;
 
 namespace BlindSpend.Infrastructure;
 
@@ -32,15 +35,34 @@ public static class DependencyInjection
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<ICategoryRuleRepository, CategoryRuleRepository>();
         services.AddScoped<ICategorisationDataRepository, CategorisationDataRepository>();
+        services.AddScoped<IAiExchangeLogRepository, AiExchangeLogRepository>();
+        services.AddScoped<IBudgetQueries, BudgetQueries>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         // One model for the whole app: trained on each categorisation run, used by every request.
         services.AddSingleton<ICategoryClassifier, MlCategoryClassifier>();
 
+        AddChatClient(services, configuration);
+
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<IBankDataProvider, FakeDataProvider>();
 
         return services;
+    }
+
+    // Ollama locally (injected by Aspire); an Azure-hosted model later, by configuration only.
+    // Only PrivacyFilter may use this client.
+    private static void AddChatClient(IServiceCollection services, IConfiguration configuration)
+    {
+        var connection = ChatModelConnection.TryParse(configuration.GetConnectionString(ChatModelConnection.ConnectionStringName));
+
+        if (connection is null)
+        {
+            services.AddSingleton<IChatClient, UnavailableChatClient>();
+            return;
+        }
+
+        services.AddSingleton<IChatClient>(_ => new OllamaApiClient(connection.Endpoint, connection.Model));
     }
 
     // Development only: creates or updates the schema at startup. Skipped when no database

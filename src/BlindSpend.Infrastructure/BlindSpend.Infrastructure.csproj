@@ -11,6 +11,7 @@
     </PackageReference>
     <PackageReference Include="Microsoft.ML" Version="6.0.0" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+    <PackageReference Include="OllamaSharp" Version="5.5.2" />
   </ItemGroup>
 
   <PropertyGroup>

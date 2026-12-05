@@ -33,7 +33,7 @@ public class CategorisationEndToEndTests(PostgresFixture fixture)
     {
         await using var context = fixture.CreateContext();
         await new CategorisationService(
-                new TransactionRepository(context), new CategorisationDataRepository(context), new NeverPredictingClassifier(), new UnitOfWork(context))
+                new TransactionRepository(context), new CategorisationDataRepository(context), new NeverPredictingClassifier(), new NeverSuggestingAi(), new UnitOfWork(context))
             .CategoriseAsync(CancellationToken.None);
     }
 

@@ -21,3 +21,23 @@ Content-Type: application/json
 {
   "categoryId": "0193a000-0000-7000-8000-000000000004"
 }
+
+### Ask a budget question (the AI only gets rounded totals; 503 if no model is configured)
+POST {{BlindSpend.Api_HostAddress}}/api/questions
+Content-Type: application/json
+
+{
+  "question": "How much did I spend on restaurants in November 2026?"
+}
+
+### Can I afford it? (uses GetMonthlyMargin)
+POST {{BlindSpend.Api_HostAddress}}/api/questions
+Content-Type: application/json
+
+{
+  "question": "Can I afford a 400 euro weekend in Prague, given what is left in November 2026?"
+}
+
+### Transparency log: exactly what the AI received, newest first
+GET {{BlindSpend.Api_HostAddress}}/api/transparency-log?take=20
+Accept: application/json

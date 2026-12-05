@@ -131,9 +131,11 @@ dotnet ef migrations add <Name> --project src/BlindSpend.Infrastructure --output
 - [x] Categorisation chain, levels 1–3 (aggregator → MCC → user rules) in `Application/Categorisation`, run after each sync; default categories and MCC mappings seeded by the `SeedReferenceData` migration
 - [x] User corrections: `PUT /api/transactions/{id}/category` (`CategoryCorrectionService`) sets a final `User` category, creates or updates a rule from the label (`RulePattern`, unique per pattern), then re-runs the chain
 - [x] ML.NET, categorisation level 4: `MlStep` + `ICategoryClassifier` (Application), `MlCategoryClassifier` (Infrastructure, singleton, retrained on each run from Provider/Mcc/Rule/User categories, never ML/AI); a prediction is used only from 70 % confidence
-- [ ] **Next:** the AI model, level 5 (Ollama via `IChatClient`, merchant name only, through `PrivacyFilter`) — then `TransparencyLogger`, `BudgetFunctions`, `AssistantService`
-- [ ] Known limitation: a new rule does not re-categorise transactions already categorised by ML (only uncategorised ones are re-run)
-- [ ] `PrivacyFilter`, `TransparencyLogger`, `BudgetFunctions`, `AssistantService`
+- [x] AI core (`Application/Privacy`, `Application/Assistant`): `PrivacyFilter` (only `IChatClient` consumer — enforced by `PrivacyArchitectureTests`), `PrivacyRounding`, `TransparencyLogger` (logs before each send), categorisation level 5 (`IAiCategorySuggester`: merchant name alone, once per merchant, max 20 per run), `BudgetFunctions` (`GetSpending`, `GetMonthlyMargin`; exact results rounded only by `PrivacyFilter.ToModelPayload`), `AssistantService`
+- [x] Endpoints: `POST /api/questions`, `GET /api/transparency-log`; Ollama (`llama3.2`) in Aspire via connection string `chat`; without it, `UnavailableChatClient` (level 5 skipped, assistant returns 503)
+- [ ] **Next:** React front end (dashboard, questions, transparency log), types generated from OpenAPI
+- [ ] Known limitation: a new rule does not re-categorise transactions already categorised by ML or AI (only uncategorised ones are re-run)
+- [ ] Known limitation: amounts are summed without currency conversion (V1 assumes one currency)
 - [ ] Tink sandbox provider
 - [ ] React front end
 - [x] Root README (pitch, privacy model, architecture, status) — keep its Status section in sync with this list

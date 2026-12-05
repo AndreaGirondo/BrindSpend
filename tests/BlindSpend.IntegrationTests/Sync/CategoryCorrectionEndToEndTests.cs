@@ -16,7 +16,7 @@ namespace BlindSpend.IntegrationTests.Sync;
 [Collection(PostgresCollection.Name)]
 public class CategoryCorrectionEndToEndTests(PostgresFixture fixture)
 {
-    private const string MarketPattern = "SQ *MARCHE BIO";
+    private const string MarketPattern = "MARCHE BIO"; // from the merchant name "Marche Bio"
 
     private static readonly DateOnly Today = new(2026, 11, 29);
 
@@ -32,7 +32,7 @@ public class CategoryCorrectionEndToEndTests(PostgresFixture fixture)
     }
 
     private static CategorisationService Categorisation(AppDbContext context) =>
-        new(new TransactionRepository(context), new CategorisationDataRepository(context), new NeverPredictingClassifier(), new UnitOfWork(context));
+        new(new TransactionRepository(context), new CategorisationDataRepository(context), new NeverPredictingClassifier(), new NeverSuggestingAi(), new UnitOfWork(context));
 
     private async Task<CategoryCorrectionResult> CorrectAsync(Guid transactionId, Guid categoryId)
     {

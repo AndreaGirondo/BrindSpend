@@ -55,6 +55,7 @@ public class MlCategorisationEndToEndTests(PostgresFixture fixture)
                     new TransactionRepository(context),
                     new CategorisationDataRepository(context),
                     new MlCategoryClassifier(),
+                    new NeverSuggestingAi(),
                     new UnitOfWork(context))
                 .CategoriseAsync(CancellationToken.None);
         }

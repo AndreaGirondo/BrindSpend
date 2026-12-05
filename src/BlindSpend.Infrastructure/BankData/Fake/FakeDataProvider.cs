@@ -22,7 +22,7 @@ public class FakeDataProvider(TimeProvider timeProvider) : IBankDataProvider
     ];
 
     // Card merchants for daily spending. Some have no MCC and no category on purpose:
-    // they exercise the later steps of the categorisation chain.
+    // they exercise the later steps of the chain (rules, ML.NET, and the AI from the merchant name).
     private static readonly CardMerchant[] CardMerchants =
     [
         new("CARREFOUR", "Carrefour", "5411", "Groceries", 8m, 95m),
@@ -34,8 +34,8 @@ public class FakeDataProvider(TimeProvider timeProvider) : IBankDataProvider
         new("RATP", "RATP", "4111", "Transport", 2m, 20m),
         new("TOTALENERGIES", "TotalEnergies", "5541", "Fuel", 40m, 80m),
         new("PHARMACIE CENTRALE", "Pharmacie Centrale", "5912", null, 4m, 35m),
-        new("SQ *MARCHE BIO", null, null, null, 6m, 40m),
-        new("PAYPAL *ONLINESHOP", null, null, null, 10m, 120m),
+        new("SQ *MARCHE BIO", "Marche Bio", null, null, 6m, 40m),
+        new("PAYPAL *ONLINESHOP", "OnlineShop", null, null, 10m, 120m),
     ];
 
     public string Name => "Fake";

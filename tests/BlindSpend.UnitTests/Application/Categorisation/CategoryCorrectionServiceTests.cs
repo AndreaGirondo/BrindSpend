@@ -62,7 +62,7 @@ public class CategoryCorrectionServiceTests
             _categoryRepository.Object,
             _ruleRepository.Object,
             _unitOfWork.Object,
-            new CategorisationService(_transactionRepository.Object, _categorisationData.Object, new Mock<ICategoryClassifier>().Object, _unitOfWork.Object));
+            new CategorisationService(_transactionRepository.Object, _categorisationData.Object, new Mock<ICategoryClassifier>().Object, new Mock<IAiCategorySuggester>().Object, _unitOfWork.Object));
 
     private Transaction Stored(string rawLabel = "CB SQ *MARCHE BIO 20/11")
     {

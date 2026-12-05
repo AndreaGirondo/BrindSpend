@@ -64,7 +64,7 @@ To run the whole app locally (Docker must be running):
 dotnet run --project src/BlindSpend.AppHost
 ```
 
-Aspire starts PostgreSQL (with pgAdmin) and the API, injects the connection string, applies the migrations in Development, and prints the URL of its dashboard (logs, traces, metrics, health).
+Aspire starts PostgreSQL (with pgAdmin), Ollama with the `llama3.2` model (downloaded on the first run, about 2 GB) and the API, injects the connection strings, applies the migrations in Development, and prints the URL of its dashboard (logs, traces, metrics, health). Without a model, the app still runs: AI categorisation is skipped and the assistant answers 503.
 
 ## Status
 
@@ -79,8 +79,8 @@ Aspire starts PostgreSQL (with pgAdmin) and the API, injects the connection stri
 - [x] Categorisation chain, first three levels: aggregator → MCC → user rules (run after each sync)
 - [x] User corrections: the category becomes final and a rule is learnt, so the same merchant is recognised next time
 - [x] Categorisation level 4: local ML.NET classifier, trained on the user's own trusted categories, used only above 70 % confidence
-- [ ] Categorisation level 5: AI model (last resort, merchant name only)
-- [ ] Privacy filter, transparency log and AI assistant
+- [x] Categorisation level 5: AI model (last resort, merchant name only)
+- [x] Privacy filter, transparency log and AI assistant (`POST /api/questions`, `GET /api/transparency-log`), with tests for every privacy rule
 - [ ] Tink sandbox provider
 - [ ] React front end
 - [ ] Azure deployment

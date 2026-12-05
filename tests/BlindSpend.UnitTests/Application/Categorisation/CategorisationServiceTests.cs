@@ -16,6 +16,7 @@ public class CategorisationServiceTests
     private readonly Mock<ITransactionRepository> _transactions = new();
     private readonly Mock<ICategorisationDataRepository> _categorisationData = new();
     private readonly Mock<ICategoryClassifier> _classifier = new();
+    private readonly Mock<IAiCategorySuggester> _ai = new();
     private readonly Mock<IUnitOfWork> _unitOfWork = new();
 
     public CategorisationServiceTests()
@@ -23,20 +24,27 @@ public class CategorisationServiceTests
         _transactions.Setup(r => r.GetUncategorisedAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => _uncategorised);
         _transactions.Setup(r => r.GetTrainingSetAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => _trainingSet);
         _categorisationData.Setup(r => r.LoadAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => _data);
+        _ai.Setup(a => a.SuggestCategoryAsync(It.IsAny<string>(), It.IsAny<IReadOnlyList<Category>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Guid?)null);
     }
 
     private Task<CategorisationResult> CategoriseAsync(CancellationToken cancellationToken = default) =>
-        new CategorisationService(_transactions.Object, _categorisationData.Object, _classifier.Object, _unitOfWork.Object)
+        new CategorisationService(_transactions.Object, _categorisationData.Object, _classifier.Object, _ai.Object, _unitOfWork.Object)
             .CategoriseAsync(cancellationToken);
+
+    private void AiSuggests(string merchant, Guid categoryId) =>
+        _ai.Setup(a => a.SuggestCategoryAsync(merchant, It.IsAny<IReadOnlyList<Category>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(categoryId);
 
     private void ClassifierPredicts(Guid categoryId, float confidence) =>
         _classifier
             .Setup(c => c.Predict(It.IsAny<Transaction>()))
             .Returns(new CategoryPrediction(categoryId, confidence));
 
-    private Transaction Uncategorised(string rawLabel = "CB SOMEWHERE 20/11", string? mcc = null, string? providerCategory = null)
+    private Transaction Uncategorised(
+        string rawLabel = "CB SOMEWHERE 20/11", string? mcc = null, string? providerCategory = null, string? merchant = null)
     {
-        var transaction = Transaction(rawLabel, mcc, providerCategory);
+        var transaction = Transaction(rawLabel, mcc, providerCategory, merchant);
         _uncategorised.Add(transaction);
         return transaction;
     }
@@ -243,5 +251,110 @@ public class CategorisationServiceTests
 
         // Assert: training costs time, skip it when there is nothing to predict.
         _classifier.Verify(c => c.Train(It.IsAny<IReadOnlyList<TrainingExample>>()), Times.Never);
+    }
+
+    // ---- Level 5: AI model, merchant name only ----
+
+    [Fact]
+    public async Task CategoriseAsync_AiKnowsTheMerchant_AssignsAiCategory()
+    {
+        // Arrange
+        AiSuggests("Marche Bio", Groceries.Id);
+        var transaction = Uncategorised("CB SQ *MARCHE BIO 20/11", merchant: "Marche Bio");
+
+        // Act
+        await CategoriseAsync();
+
+        // Assert
+        Assert.Equal(Groceries.Id, transaction.CategoryId);
+        Assert.Equal(CategorySource.AI, transaction.CategorySource);
+    }
+
+    [Fact]
+    public async Task CategoriseAsync_SameMerchantSeveralTimes_AsksTheAiOnceAndCategorisesAll()
+    {
+        // Arrange
+        AiSuggests("Marche Bio", Groceries.Id);
+        var first = Uncategorised("CB SQ *MARCHE BIO 20/11", merchant: "Marche Bio");
+        var second = Uncategorised("CB SQ *MARCHE BIO 27/11", merchant: "  marche bio ");
+
+        // Act
+        await CategoriseAsync();
+
+        // Assert
+        _ai.Verify(a => a.SuggestCategoryAsync(It.IsAny<string>(), It.IsAny<IReadOnlyList<Category>>(), It.IsAny<CancellationToken>()), Times.Once);
+        Assert.Equal(CategorySource.AI, first.CategorySource);
+        Assert.Equal(CategorySource.AI, second.CategorySource);
+    }
+
+    [Fact]
+    public async Task CategoriseAsync_NoMerchantName_IsNeverSentToTheAi()
+    {
+        // Arrange: a private landlord has no merchant name; the label would reveal a person's name.
+        Uncategorised("PRLV SEPA LOYER SCI DUPONT", merchant: null);
+
+        // Act
+        await CategoriseAsync();
+
+        // Assert
+        _ai.Verify(a => a.SuggestCategoryAsync(It.IsAny<string>(), It.IsAny<IReadOnlyList<Category>>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task CategoriseAsync_EarlierLevelAnswers_IsNotSentToTheAi()
+    {
+        // Arrange
+        Uncategorised("CB CARREFOUR 20/11", providerCategory: "Groceries", merchant: "Carrefour");
+
+        // Act
+        await CategoriseAsync();
+
+        // Assert: the AI is the last resort.
+        _ai.Verify(a => a.SuggestCategoryAsync(It.IsAny<string>(), It.IsAny<IReadOnlyList<Category>>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task CategoriseAsync_Always_SendsTheMerchantNameAloneToTheAi()
+    {
+        // Arrange
+        Uncategorised("CB SQ *MARCHE BIO 20/11", merchant: "Marche Bio");
+
+        // Act
+        await CategoriseAsync();
+
+        // Assert: the only transaction data in the call is the trimmed merchant name.
+        _ai.Verify(a => a.SuggestCategoryAsync("Marche Bio", It.IsAny<IReadOnlyList<Category>>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task CategoriseAsync_AiDoesNotKnow_LeavesTransactionUncategorised()
+    {
+        // Arrange
+        var transaction = Uncategorised("CB SQ *MARCHE BIO 20/11", merchant: "Marche Bio");
+
+        // Act
+        var result = await CategoriseAsync();
+
+        // Assert
+        Assert.Null(transaction.CategorySource);
+        Assert.Equal(new CategorisationResult(0, 1), result);
+    }
+
+    [Fact]
+    public async Task CategoriseAsync_ManyUnknownMerchants_AsksTheAiAtMostTheLimitPerRun()
+    {
+        // Arrange
+        for (var i = 0; i < CategorisationService.MaxAiMerchantsPerRun + 5; i++)
+        {
+            Uncategorised($"CB SHOP {i} 20/11", merchant: $"Shop {i}");
+        }
+
+        // Act
+        await CategoriseAsync();
+
+        // Assert: keeps a sync fast; the others are tried on the next run.
+        _ai.Verify(
+            a => a.SuggestCategoryAsync(It.IsAny<string>(), It.IsAny<IReadOnlyList<Category>>(), It.IsAny<CancellationToken>()),
+            Times.Exactly(CategorisationService.MaxAiMerchantsPerRun));
     }
 }
